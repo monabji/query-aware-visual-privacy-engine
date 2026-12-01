@@ -13,7 +13,7 @@ The six-month outline comes from the source worklet and is a planning guide, not
 | 0: Project instructions | Complete | Root `AGENTS.md` and eight canonical Markdown files in `docs/`; based on full chat and 14-slide deck |
 | 1: Scope, research, and browser feasibility | Complete (narrowed scope), 2026-11-06 | Every required stage runs locally on desktop Chromium via WASM; visual grounding infeasible and dropped; faces provisional. See the completion record below and `docs/FEASIBILITY_RESULTS.md` |
 | 2: Local still-image application | In progress, 2026-12-01 | `apps/web` has local model loading, image decode, OCR, sensitive-text/face detection, opaque PNG rendering, and byte checks. Browser model-load smoke check stalled; real app-path and broader device evidence remain open |
-| 3: Query-aware policy and exact preview | Planned | Requires real local detections and geometry |
+| 3: Query-aware policy and exact preview | In progress, 2026-12-01 | A deterministic `field-conflict@1` check now flags overlap between grounded answer evidence and private masks. Field-level resolution, exact question/destination preview, approval binding, and app-path evaluation remain open |
 | 4: Hosted VLM answer path | Planned | Requires local sanitizer, checks, and approval gate |
 | 5: Benchmark and method refinement | Planned | Dataset work starts in Phase 1; final comparison requires Phase 4 |
 | 6: Research package and supported release | Planned | Requires held-out evidence and documented limitations |

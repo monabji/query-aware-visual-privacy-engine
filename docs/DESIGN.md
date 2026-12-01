@@ -9,3 +9,5 @@ Use high contrast neutral surfaces, one prominent action per step, visible focus
 Keep persistent helper copy short. Show processing details only while a stage is running, and keep specific error and review messages when the user needs to act. The preview retains a concise reminder that detection can miss private details and that sending is disabled.
 
 The initial view targets desktop Chromium, the sole measured browser. Other devices and browsers are not yet claimed. The preview should fit the viewport while allowing the user to open it at full size. No sensitive original-image thumbnail is needed in the first screen.
+
+When a planned private mask intersects grounded answer evidence, show a review-required message without repeating OCR text. Keep the mask applied. Offer a clearer crop or revised question as the local recovery path; specific disclosure approval is not implemented yet.
