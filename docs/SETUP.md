@@ -41,6 +41,16 @@ To compare backends, reload the page and choose WebGPU or WASM before loading. A
 
 The dev server sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. These headers enable threaded WASM and whole-page memory measurement. The page's Content-Security-Policy limits network access to this origin and the declared model-asset hosts.
 
+## Local review app (Phase 2 in progress)
+
+```bash
+npm run dev --workspace @qavpe/web
+```
+
+Open `http://localhost:5173`. Load the local models, choose a PNG or JPEG, enter one of the four supported printed-field questions, and prepare the masked image. The preview is made from the checked PNG bytes. No answer or send action is available yet. The app reuses the harness's pinned local adapters and self-hosted runtime assets.
+
+The first model load may require roughly 156 MB of downloads on the WASM path, based on the Phase 1 desktop measurement. A browser that cannot load every required stage blocks processing. The app currently has no evaluated support beyond the measured desktop Chromium configuration in `docs/SCOPE.md`.
+
 ## Repository layout
 
 | Path | Contents |
@@ -48,6 +58,7 @@ The dev server sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin
 | `packages/core` | Shared contracts and pure, environment-independent logic, with tests |
 | `packages/pilot` | Synthetic pilot scenes, renderer, and integrity tests |
 | `apps/feasibility-harness` | Phase 1 browser harness: local model adapters, pipeline, measurement |
+| `apps/web` | Local still-image review app, in progress |
 | `research/manifests` | Pinned model and dataset manifests |
 | `research/results` | Content-free measured results |
 | `docs` | Project documentation |
