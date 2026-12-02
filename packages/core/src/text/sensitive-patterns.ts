@@ -1,6 +1,6 @@
 import type { Region, SensitiveCategory } from "../contracts.js";
-import { boxToPolygon, unionBoxes } from "../geometry.js";
-import { lineText, wordOffsets, wordsInSpan, type OcrLine, type OcrResult } from "./ocr.js";
+import { unionBoxes } from "../geometry.js";
+import { lineText, wordOffsets, wordsInSpan, wordsOutline, type OcrLine, type OcrResult } from "./ocr.js";
 
 /**
  * Deterministic sensitive-text detection over OCR output.
@@ -149,14 +149,13 @@ export function findSensitiveText(ocr: OcrResult): SensitiveTextMatch[] {
 export function sensitiveTextRegions(ocr: OcrResult): Region[] {
   return findSensitiveText(ocr).map((match, index) => {
     const line = ocr.lines[match.lineIndex] as OcrLine;
-    const boxes = match.wordIndices.map((wordIndex) => (line.words[wordIndex] as OcrLine["words"][number]).bounds);
-    const bounds = unionBoxes(boxes);
+    const words = match.wordIndices.map((wordIndex) => line.words[wordIndex] as OcrLine["words"][number]);
     return {
       id: `text-${index}`,
       kind: "sensitive",
       category: match.category,
-      polygon: boxToPolygon(bounds),
-      bounds,
+      polygon: wordsOutline(words),
+      bounds: unionBoxes(words.map((word) => word.bounds)),
       source: SENSITIVE_PATTERNS_VERSION,
     };
   });

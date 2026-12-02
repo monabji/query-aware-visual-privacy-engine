@@ -1,4 +1,4 @@
-import type { Box } from "../geometry.js";
+import { boxToPolygon, orientedRectangle, readingDirection, unionBoxes, type Box, type Polygon } from "../geometry.js";
 
 /** One recognized word in canonical image pixels. */
 export type OcrWord = {
@@ -6,12 +6,16 @@ export type OcrWord = {
   readonly bounds: Box;
   /** Engine-reported confidence in [0, 1]; engine-specific and uncalibrated. */
   readonly confidence: number;
+  /** Rotated outline when the engine reports one; `bounds` is its axis-aligned box. */
+  readonly polygon?: Polygon;
 };
 
 /** A recognized line: an ordered sequence of words. */
 export type OcrLine = {
   readonly words: readonly OcrWord[];
   readonly bounds: Box;
+  /** Rotated outline when the engine reports one; `bounds` is its axis-aligned box. */
+  readonly polygon?: Polygon;
 };
 
 /** Result of an OCR adapter. Kept in client memory only; never logged. */
@@ -64,4 +68,18 @@ export function wordsInSpan(line: OcrLine, start: number, end: number): number[]
     .map((offset, index) => ({ ...offset, index }))
     .filter((offset) => offset.start < end && offset.end > start)
     .map((offset) => offset.index);
+}
+
+/**
+ * Outline covering a group of words. Words with rotated outlines yield a
+ * rectangle aligned with their reading direction; otherwise the union of
+ * their axis-aligned boxes.
+ */
+export function wordsOutline(words: readonly OcrWord[]): Polygon {
+  if (words.length === 0) throw new RangeError("outline requires at least one word");
+  const polygons = words.map((word) => word.polygon);
+  if (polygons.every((polygon): polygon is Polygon => polygon !== undefined && polygon.length > 0)) {
+    return orientedRectangle(polygons.flat(), readingDirection(polygons[0] as Polygon));
+  }
+  return boxToPolygon(unionBoxes(words.map((word) => word.bounds)));
 }
