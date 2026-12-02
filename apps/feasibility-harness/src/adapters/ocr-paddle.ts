@@ -1,4 +1,4 @@
-import { pointInPolygon, polygonBounds, type OcrLine, type OcrResult, type Point, type Polygon, type Region, type Size } from "@qavpe/core";
+import { boxToPolygon, pointInPolygon, polygonBounds, polygonCoverage, type OcrLine, type OcrResult, type Point, type Polygon, type Region, type Size } from "@qavpe/core";
 import { PaddleOCR } from "@paddleocr/paddleocr-js";
 import { StageError, timed, type AdapterInfo, type Backend, type LoadReport, type LocalAdapter } from "./types.js";
 
@@ -18,6 +18,8 @@ export const PADDLE_OCR_INFO: AdapterInfo = {
 /** Rotation range (degrees) that triggers a second, straightened pass. */
 export const DESKEW_MIN_DEG = 15;
 export const DESKEW_MAX_DEG = 75;
+/** Straightened-pass detections must lie at least this much inside the image. */
+const MIN_INSIDE_FRACTION = 0.9;
 
 type DetectedLine = { readonly text: string; readonly score: number; readonly polygon: Polygon };
 
@@ -29,27 +31,56 @@ function centre(polygon: Polygon): Point {
 }
 
 /**
- * Median angle (degrees, in (-90, 90]) of the long edge of elongated
- * four-point detections, or null when there are none.
+ * Weighted median angle (degrees, in (-90, 90]) of the long edge of
+ * elongated four-point detections, or null when there are none. Weights are
+ * squared edge lengths, so long text lines outvote small fragments such as
+ * single characters, which the detector boxes upright at any rotation.
  */
 export function dominantAngle(polygons: readonly Polygon[]): number | null {
-  const angles: number[] = [];
+  const samples: { degrees: number; weight: number }[] = [];
   for (const polygon of polygons) {
     if (polygon.length !== 4) continue;
     const [a, b, c] = polygon as [Point, Point, Point, Point];
     const first = { x: b.x - a.x, y: b.y - a.y };
     const second = { x: c.x - b.x, y: c.y - b.y };
     const [long, short] = Math.hypot(first.x, first.y) >= Math.hypot(second.x, second.y) ? [first, second] : [second, first];
-    if (Math.hypot(long.x, long.y) < 2 * Math.hypot(short.x, short.y)) continue;
+    const length = Math.hypot(long.x, long.y);
+    if (length < 2 * Math.hypot(short.x, short.y)) continue;
     let degrees = (Math.atan2(long.y, long.x) * 180) / Math.PI;
     if (degrees <= -90) degrees += 180;
     if (degrees > 90) degrees -= 180;
-    angles.push(degrees);
+    samples.push({ degrees, weight: length * length });
   }
-  if (angles.length === 0) return null;
-  angles.sort((x, y) => x - y);
-  const middle = Math.floor(angles.length / 2);
-  return angles.length % 2 ? angles[middle]! : (angles[middle - 1]! + angles[middle]!) / 2;
+  if (samples.length === 0) return null;
+  samples.sort((x, y) => x.degrees - y.degrees);
+  const half = samples.reduce((sum, s) => sum + s.weight, 0) / 2;
+  let running = 0;
+  for (const sample of samples) {
+    running += sample.weight;
+    if (running >= half) return sample.degrees;
+  }
+  return samples[samples.length - 1]!.degrees;
+}
+
+/** Mean colour of the outermost pixel ring, as a CSS colour. */
+function borderColour(source: HTMLCanvasElement): string {
+  const ctx = source.getContext("2d");
+  if (!ctx) return "#fff";
+  const { width, height } = source;
+  const strips = [ctx.getImageData(0, 0, width, 1), ctx.getImageData(0, height - 1, width, 1), ctx.getImageData(0, 0, 1, height), ctx.getImageData(width - 1, 0, 1, height)];
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let count = 0;
+  for (const strip of strips) {
+    for (let i = 0; i < strip.data.length; i += 4) {
+      r += strip.data[i]!;
+      g += strip.data[i + 1]!;
+      b += strip.data[i + 2]!;
+      count += 1;
+    }
+  }
+  return `rgb(${Math.round(r / count)}, ${Math.round(g / count)}, ${Math.round(b / count)})`;
 }
 
 /** Rotate onto a canvas large enough to hold the whole image, with a map back to source pixels. */
@@ -62,7 +93,9 @@ function rotateCanvas(source: HTMLCanvasElement, degrees: number): { canvas: HTM
   canvas.height = Math.ceil(Math.abs(source.width * sin) + Math.abs(source.height * cos));
   const ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) throw new StageError("ocr", "INFERENCE_FAILED");
-  ctx.fillStyle = "#fff";
+  // Pad with the image's own border colour: a contrasting fill creates
+  // straight edges the detector reports as large text blocks.
+  ctx.fillStyle = borderColour(source);
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate(radians);
@@ -166,12 +199,16 @@ export class PaddleOcrAdapter implements LocalAdapter<HTMLCanvasElement, OcrResu
     if (!Array.isArray(withUnread.unreadBoxes) || result.metrics.detectedBoxes !== result.items.length + withUnread.unreadBoxes.length) {
       throw new StageError("ocr", "MISSING_UNREAD_GEOMETRY");
     }
-    const polygonFor = (points: [number, number][]): Polygon => {
+    const imageOutline = boxToPolygon({ x: 0, y: 0, ...size });
+    const polygonFor = (points: [number, number][]): Polygon | null => {
       if (points.length < 4) throw new StageError("ocr", "INVALID_GEOMETRY");
       let polygon: Polygon = points.map((point) => ({ x: point[0], y: point[1] }));
       if (toSource) {
-        // Deskewed padding lies outside the original image; clamp onto it.
-        polygon = polygon.map(toSource).map((p) => ({ x: clamp(p.x, 0, size.width), y: clamp(p.y, 0, size.height) }));
+        polygon = polygon.map(toSource);
+        // Detections lying mostly in the padding are artefacts of the
+        // straightened copy; the first pass still covers the real image.
+        if (polygonCoverage(polygon, [imageOutline]) < MIN_INSIDE_FRACTION) return null;
+        polygon = polygon.map((p) => ({ x: clamp(p.x, 0, size.width), y: clamp(p.y, 0, size.height) }));
       }
       let bounds;
       try {
@@ -184,14 +221,16 @@ export class PaddleOcrAdapter implements LocalAdapter<HTMLCanvasElement, OcrResu
       }
       return polygon;
     };
-    const unread = withUnread.unreadBoxes.map(polygonFor);
-    const lines = result.items.map((item) => {
+    const unread = withUnread.unreadBoxes.map(polygonFor).filter((polygon): polygon is Polygon => polygon !== null);
+    const lines: DetectedLine[] = [];
+    for (const item of result.items) {
       const text = item.text.trim();
       if (!text || !Number.isFinite(item.score) || item.score < 0 || item.score > 1) {
         throw new StageError("ocr", "UNREAD_TEXT_REGION");
       }
-      return { text, score: item.score, polygon: polygonFor(item.poly) };
-    });
+      const polygon = polygonFor(item.poly);
+      if (polygon) lines.push({ text, score: item.score, polygon });
+    }
     return { lines, unread };
   }
 
