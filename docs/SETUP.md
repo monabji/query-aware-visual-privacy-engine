@@ -48,7 +48,7 @@ npm run fetch:handwriting-models --workspace @qavpe/web
 npm run dev --workspace @qavpe/web
 ```
 
-The fetch command downloads two official model archives to the app's `public/models` directory and verifies pinned SHA-256 digests. They are omitted from Git. Open `http://localhost:5173`. Choose **Printed text** for the four supported field questions. Choose **Handwritten note (redact only)** for experimental local masking of actual handwriting; no question is needed in this mode. Both modes preview the checked PNG bytes. There is no answer or send action. See `HANDWRITING.md` for evidence and limits.
+The fetch command downloads two official model archives to the app's `public/models` directory and verifies pinned SHA-256 digests. They are omitted from Git. Open the local URL printed by Vite (usually `http://localhost:5173`). Load models, choose a PNG, JPEG, WebP, or AVIF image, then click **Redact private info**. Review the checked PNG, drag across missed details to add masks, and download it. Printed and handwritten text use the same experimental local path. There is no question, answer, or send action. See `HANDWRITING.md` for evidence and limits.
 
 The first model load may require roughly 156 MB of downloads on the WASM path, based on the Phase 1 desktop measurement. A browser that cannot load every required stage blocks processing. The app currently has no evaluated support beyond the measured desktop Chromium configuration in `docs/SCOPE.md`.
 

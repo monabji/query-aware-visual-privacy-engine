@@ -73,21 +73,21 @@ export class BertNerAdapter implements LocalAdapter<OcrResult, Region[]> {
         throw new StageError("sensitive_text", "INFERENCE_FAILED", { cause });
       }
       let cursor = 0;
+      let lineFallbackAdded = false;
       for (const entity of entities) {
-        // Grouped output from this model omits character offsets; recover the
-        // span by locating the entity text in order. An unlocatable entity is
-        // a failure, never a silent skip.
+        const category = LABEL_TO_CATEGORY[entity.entity_group.replace(/^[BI]-/, "")];
+        if (!category || entity.score < this.minScore) continue;
+        // Grouped output can omit offsets or normalize OCR text. When a
+        // sensitive entity cannot be matched exactly, mask the whole line.
         const span =
           entity.start !== undefined && entity.end !== undefined
             ? { start: entity.start, end: entity.end }
             : locateFragment(text, entity.word, cursor);
-        if (!span) throw new StageError("sensitive_text", "UNMAPPABLE_ENTITY");
-        cursor = span.end;
-        const category = LABEL_TO_CATEGORY[entity.entity_group.replace(/^[BI]-/, "")];
-        if (!category || entity.score < this.minScore) continue;
-        const indices = wordsInSpan(line, span.start, span.end);
-        if (indices.length === 0) continue;
-        const bounds = unionBoxes(indices.map((i) => line.words[i]!.bounds));
+        if (span) cursor = span.end;
+        const indices = span ? wordsInSpan(line, span.start, span.end) : [];
+        if (indices.length === 0 && lineFallbackAdded) continue;
+        const bounds = indices.length ? unionBoxes(indices.map((i) => line.words[i]!.bounds)) : line.bounds;
+        if (indices.length === 0) lineFallbackAdded = true;
         regions.push({
           id: `ner-${regions.length}`,
           kind: "sensitive",

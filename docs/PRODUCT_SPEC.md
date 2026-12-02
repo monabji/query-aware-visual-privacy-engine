@@ -4,6 +4,8 @@
 
 Enable a user to ask a question about a photo while sharing only reviewed content needed for the task and benign supporting context. Keep incidental private information on the client. Optimize for correct answers and dependable privacy handling before adding more features or reducing latency.
 
+**Current Phase 2 slice (D16, 2026-12-02):** upload an image, redact locally, manually cover visible misses, review and download a checked PNG. The question, approval, and hosted VLM stages below describe the later product target and are not present in the current UI.
+
 The user explicitly chose a web app, with possible phone and desktop wrappers later, and wants a publishable research contribution. An existing hosted VLM is permitted for answering sanitized requests. No specific VLM, provider, paid plan, dataset size, performance threshold, or UI style has been selected.
 
 ## First release scope

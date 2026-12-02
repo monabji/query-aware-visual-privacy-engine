@@ -6,7 +6,7 @@
  * contained (never its values).
  */
 
-export type ContainerFormat = "png" | "jpeg" | "unknown";
+export type ContainerFormat = "png" | "jpeg" | "webp" | "avif" | "unknown";
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
@@ -16,6 +16,8 @@ export const CLEAN_PNG_CHUNKS: ReadonlySet<string> = new Set(["IHDR", "IDAT", "I
 export function detectFormat(bytes: Uint8Array): ContainerFormat {
   if (PNG_SIGNATURE.every((value, index) => bytes[index] === value)) return "png";
   if (bytes[0] === 0xff && bytes[1] === 0xd8) return "jpeg";
+  if (String.fromCharCode(...bytes.subarray(0, 4)) === "RIFF" && String.fromCharCode(...bytes.subarray(8, 12)) === "WEBP") return "webp";
+  if (String.fromCharCode(...bytes.subarray(4, 8)) === "ftyp" && ["avif", "avis"].includes(String.fromCharCode(...bytes.subarray(8, 12)))) return "avif";
   return "unknown";
 }
 

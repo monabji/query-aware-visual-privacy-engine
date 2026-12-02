@@ -135,7 +135,8 @@ For each phase update, record date, status, deliverable paths, relevant code/con
 
 - **Deliverables in progress:** browser PP-OCRv5 adapter, local unread-region masking, exact checked PNG preview/download, pinned asset fetch, real-handwriting source and limits (`docs/HANDWRITING.md`).
 - **Checks performed:** full workspace typecheck and web production build; local model archives hash-checked; desktop Chromium processed a real photographed GNHK note without private fields into a checked PNG. A second real note with a handwritten name produced a checked PNG with 6 masks after unread-region geometry was retained. Visual inspection found the name field and a second occurrence covered.
-- **Unresolved:** real category recall beyond this smoke sample, handwritten OCR failures, CSP `unsafe-eval`, manual correction, other browsers and phones. Phase 2 and later approval/egress gates remain open.
+- **Further local check:** the unified redact-only UI processed a user-supplied 415 × 739 JPEG handwritten medical note into a checked PNG with 5 automatic masks. An additional dragged mask regenerated a checked PNG, and undo restored the prior count. The earlier unmappable NER span failure now masks its full OCR line. Visual inspection still found medical context and a signature visible before manual correction.
+- **Unresolved:** real category recall beyond these smoke samples, handwritten OCR failures, CSP `unsafe-eval`, other browsers and phones. Manual correction is available but incomplete coverage remains possible. Phase 2 and later approval/egress gates remain open.
 
 
 ### Phase 1, 2026-11-06: complete on a narrowed scope

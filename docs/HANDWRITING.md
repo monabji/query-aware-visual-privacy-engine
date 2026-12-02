@@ -4,9 +4,9 @@ Status: experimental local, redact-only path, 2026-12-02. This is not yet a supp
 
 ## What the app does
 
-Choose **Handwritten note (redact only)**, load models, and select a PNG or JPEG of a handwritten page. PP-OCRv5 detects and recognizes text locally. The existing local pattern, field-label, named-entity, and face stages propose opaque masks. A sensitive hit masks its entire detected text line because the browser OCR returns line geometry, not reliable word boxes. The app re-encodes and checks a PNG, then shows those exact bytes and offers a download. There is no send action or hosted image analysis in this path. The question field is hidden because handwritten query answering has not been evaluated.
+Load models, select a PNG, JPEG, WebP, or AVIF image, and choose **Redact private info**. The same local path handles printed and handwritten text. PP-OCRv5 detects and recognizes text locally. The local pattern, field-label, named-entity, and face stages propose opaque masks. A sensitive hit masks its entire detected text line because the browser OCR returns line geometry, not reliable word boxes. A named-entity hit that cannot be mapped to a smaller OCR span also masks its whole line. The app re-encodes and checks a PNG, then shows those exact bytes and offers a download. The user can drag over missed details to add opaque masks; each edit creates a new checked PNG. There is no question field, send action, or hosted image analysis in this path. Query-aware answering is deferred.
 
-The model can miss handwriting or misread private values. The current automatic detector does not cover every kind of private information. Inspect the full masked image before using it elsewhere. A failed local stage or unread detected region blocks output. Human correction of missed regions is still needed before this becomes a supported workflow.
+The model can miss handwriting or misread private values. The current automatic detector does not cover every kind of private information. Inspect the full masked image and add masks before using it elsewhere. A failed local stage or an unread detected region without geometry blocks output. Manual correction helps with visible misses but does not establish complete private-information coverage.
 
 ## Real handwriting data
 
@@ -16,7 +16,7 @@ The [GoodNotes Handwriting Kollection source repository](https://github.com/Good
 
 Reproduce the temporary sample selection through the Hugging Face dataset viewer API: `https://datasets-server.huggingface.co/rows?dataset=bhavya777/GNHK-test-dataset&config=default&split=train&offset=90&length=1`. Download the returned image URL to a temporary directory, then select it locally in the app. Do not upload a user's note to a dataset service. The API may change or the mirror may be removed.
 
-The [GNHK paper](https://cdn.amazon.science/38/fe/4c3105fb43129bf59cc0aadb5d78/gnhk-a-dataset-for-english-handwriting-in-the-wild.pdf) reports real document images. This project's two smoke samples are not a statistical evaluation. Before publication, use a verified licensed source and an annotated, consented split with field-level boxes, count blocked cases, and report category recall, leakage, utility, latency, and uncertainty as specified in `MODEL_AND_EVALUATION.md` and `ANNOTATION_GUIDE.md`.
+The [GNHK paper](https://cdn.amazon.science/38/fe/4c3105fb43129bf59cc0aadb5d78/gnhk-a-dataset-for-english-handwriting-in-the-wild.pdf) reports real document images. This project's three smoke samples are not a statistical evaluation. Before publication, use a verified licensed source and an annotated, consented split with field-level boxes, count blocked cases, and report category recall, leakage, utility, latency, and uncertainty as specified in `MODEL_AND_EVALUATION.md` and `ANNOTATION_GUIDE.md`.
 
 ## Model and runtime
 
@@ -29,5 +29,6 @@ PaddleOCR.js currently evaluates generated JavaScript at module initialization. 
 - TypeScript typecheck and web build passed on 2026-12-02.
 - Desktop Chromium loaded the local OCR, sensitive-text, and face stages. Real GNHK row 0 processed into a checked PNG with zero detected masks. This verifies execution and output handling, not private-field recall.
 - Rows 55 and 90 initially blocked because the SDK reported unread detections without geometry. With the pinned polygon patch, row 90 produced a checked PNG with 6 opaque masks. Visual inspection found the handwritten name field covered and a second name occurrence in the note body covered. This is one successful example, not measured recall; unrelated text was also masked.
-- Add local correction of missed masks, a focused real-handwriting annotation set, evaluation across handwriting styles and private categories, and a worker or other responsiveness fix if main-thread inference stalls.
+- A user-supplied 415 × 739 JPEG handwritten medical note previously failed on an unmappable named-entity span. Conservative whole-line masking now lets it produce a checked PNG with 5 automatic masks. Visual review still found medical context and a signature visible; one manual mask was added and checked in the browser. This does not make medical notes a supported whole-document category. No image or OCR text was retained in the repository.
+- Add a focused real-handwriting annotation set, evaluation across handwriting styles and private categories, and a worker or other responsiveness fix if main-thread inference stalls.
 - Sending and approval remain unimplemented. Handwritten query answering remains out of scope.
