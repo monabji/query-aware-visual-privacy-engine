@@ -42,6 +42,8 @@ All supporting Markdown files live in `docs/`. Root `AGENTS.md` is the entry poi
 
 ## Provisional choices
 
+- **2026-12-01, implementation choice for the first local app:** TypeScript with Vite and direct DOM rendering. The narrow still-image flow needs explicit state and a small UI; it reuses the measured browser adapters. React remains an option if later screens warrant it. This choice does not change the client/server privacy boundary.
+
 - TypeScript, React with Vite, and a separate thin TypeScript API are a default starting stack. Next.js remains an alternative. Record the final choice before scaffolding.
 - Transformers.js 4.3.1 on ONNX Runtime Web is in use for NER; Tesseract.js and MediaPipe use their own WASM runtimes. Measured on one desktop browser only (see `docs/FEASIBILITY_RESULTS.md`); other browsers and phones remain unmeasured.
 - Printed English/Latin text and a small task/category list are initial scope proposals. Final support requires a Phase 1 record.
