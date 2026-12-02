@@ -1,5 +1,5 @@
 import "./styles.css";
-import { groundTextField, parseQueryIntent, planMasks, reviewQuestion, sensitiveTextRegions, type Region } from "@qavpe/core";
+import { groundTextField, parseQueryIntent, planMasks, resolveQueryPolicy, reviewQuestion, sensitiveTextRegions, type Region } from "@qavpe/core";
 import { TesseractOcrAdapter } from "../../feasibility-harness/src/adapters/ocr-tesseract.js";
 import { BertNerAdapter } from "../../feasibility-harness/src/adapters/ner-transformers.js";
 import { MediaPipeFaceAdapter } from "../../feasibility-harness/src/adapters/face-mediapipe.js";
@@ -146,6 +146,7 @@ ui.analyze.addEventListener("click", async () => {
     const textPlan = planMasks(sensitive.filter((region) => region.category !== "face"), size);
     const facePlan = planMasks(faces, size, { pixels: 4, fractionOfShortSide: 0.25 });
     const plan = { ...textPlan, boxes: [...textPlan.boxes, ...facePlan.boxes], regionIds: [...textPlan.regionIds, ...facePlan.regionIds] };
+    const policy = resolveQueryPolicy(relevant, plan);
     ui.status.textContent = "Replacing detected regions and checking the new PNG…";
     const masked = renderMasked(source, plan);
     const artifact = await encodePng(masked);
@@ -160,8 +161,8 @@ ui.analyze.addEventListener("click", async () => {
     ui.previewLink.href = url;
     ui.previewSection.hidden = false;
     const categories = [...new Set(sensitive.map((region) => region.category))].sort();
-    ui.summary.textContent = `${plan.boxes.length} masks applied. Detected: ${categories.join(", ") || "none"}.`;
-    ui.status.textContent = "Masked image ready.";
+    ui.summary.textContent = `${plan.boxes.length} masks applied. Detected: ${categories.join(", ") || "none"}.${policy.state === "review_required" ? " A mask overlaps the requested field. Use a clearer crop or revise the question." : ""}`;
+    ui.status.textContent = policy.state === "review_required" ? "Review needed: a mask may hide the answer." : "Masked image ready.";
   } catch (error) {
     if (!isStale()) {
       const code = error instanceof InputError ? error.reasonCode : error instanceof Error ? error.message : "UNKNOWN";
