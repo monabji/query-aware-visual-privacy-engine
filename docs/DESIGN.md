@@ -11,3 +11,5 @@ Keep persistent helper copy short. Show processing details only while a stage is
 The initial view targets desktop Chromium, the sole measured browser. Other devices and browsers are not yet claimed. The preview should fit the viewport while allowing the user to open it at full size. No sensitive original-image thumbnail is needed in the first screen.
 
 When a planned private mask intersects grounded answer evidence, show a review-required message without repeating OCR text. Keep the mask applied. Offer a clearer crop or revised question as the local recovery path; specific disclosure approval is not implemented yet.
+
+The experimental handwriting mode uses an explicit text-type selector. It hides the question because this path only prepares a local masked PNG. Detected unread text regions receive opaque masks, and the preview calls out that unread text was masked. Keep the download and full-size preview visible for close inspection. This mode cannot claim that all private handwriting was found.

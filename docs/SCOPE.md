@@ -17,7 +17,7 @@ Any other question is `unsupported`. The app must report that and ask the user t
 
 ## Language and script
 
-English, printed Latin script. Handwriting, other scripts, and other languages are unsupported. A detector run on unsupported text does not count as protection.
+English, printed Latin script is the supported pilot scope. English handwriting has an **experimental local redact-only mode** described in `HANDWRITING.md`; its private-field recall is not measured, so it is not part of the supported release scope. Other scripts and languages remain unsupported. A detector run on unsupported text does not count as protection.
 
 ## Sensitive categories
 

@@ -44,10 +44,11 @@ The dev server sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin
 ## Local review app (Phase 2 in progress)
 
 ```bash
+npm run fetch:handwriting-models --workspace @qavpe/web
 npm run dev --workspace @qavpe/web
 ```
 
-Open `http://localhost:5173`. Load the local models, choose a PNG or JPEG, enter one of the four supported printed-field questions, and prepare the masked image. The preview is made from the checked PNG bytes. No answer or send action is available yet. The app reuses the harness's pinned local adapters and self-hosted runtime assets.
+The fetch command downloads two official model archives to the app's `public/models` directory and verifies pinned SHA-256 digests. They are omitted from Git. Open `http://localhost:5173`. Choose **Printed text** for the four supported field questions. Choose **Handwritten note (redact only)** for experimental local masking of actual handwriting; no question is needed in this mode. Both modes preview the checked PNG bytes. There is no answer or send action. See `HANDWRITING.md` for evidence and limits.
 
 The first model load may require roughly 156 MB of downloads on the WASM path, based on the Phase 1 desktop measurement. A browser that cannot load every required stage blocks processing. The app currently has no evaluated support beyond the measured desktop Chromium configuration in `docs/SCOPE.md`.
 

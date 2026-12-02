@@ -90,6 +90,11 @@ The original discussion's broad claim that no prior work addresses task-oriented
 
 Routine implementation can proceed using recorded defaults; do not repeatedly ask the user to reconfirm accepted architecture. Material changes to the privacy boundary or new external costs require clear authorization.
 
+## D15, 2026-12-02: experimental handwriting path
+
+Status: provisional, outside the supported release scope. The user requested redaction of private information in uploaded *actual* handwritten notes. Font-rendered samples were removed. Use PP-OCRv5 in the browser for local line detection and recognition, mask a whole detected line when it contains a sensitive hit, and mask detected lines that recognition cannot read. Offer only a checked PNG download; do not answer or send handwritten content. The source and current smoke-test limits are in `HANDWRITING.md`. Revisit after real annotated handwriting evaluation, local correction, and a CSP-compatible runtime plan. This decision does not expand the privacy boundary.
+
 ## Future decision template
+
 
 Record ID/date, status, decision, context/evidence, alternatives, consequences, affected docs, and revisit trigger. If a user changes direction, mark the old decision superseded and update the owning specs. Keep completed decision history but maintain one current source for each requirement.

@@ -6,6 +6,8 @@ import { MediaPipeFaceAdapter } from "../../feasibility-harness/src/adapters/fac
 import { installEgressGuard } from "../../feasibility-harness/src/measure/network-audit.js";
 import { decodeImageFile, InputError } from "../../feasibility-harness/src/pipeline/image-input.js";
 import { checkArtifact, encodePng, renderMasked } from "../../feasibility-harness/src/pipeline/clean-artifact.js";
+import { HandwritingOcrAdapter } from "./handwriting-ocr.js";
+import { StageError } from "../../feasibility-harness/src/adapters/types.js";
 
 // Model assets are the only permitted network traffic. No request endpoint is
 // present in this app, and the guard blocks undeclared destinations as well.
@@ -20,18 +22,22 @@ function element<T extends HTMLElement>(id: string): T {
 const ui = {
   load: element<HTMLButtonElement>("load"),
   modelStatus: element<HTMLParagraphElement>("model-status"),
+  mode: element<HTMLSelectElement>("mode"),
   file: element<HTMLInputElement>("file"),
   question: element<HTMLTextAreaElement>("question"),
+  questionGroup: element<HTMLDivElement>("question-group"),
   analyze: element<HTMLButtonElement>("analyze"),
   cancel: element<HTMLButtonElement>("cancel"),
   status: element<HTMLParagraphElement>("status"),
   previewSection: element<HTMLElement>("preview-section"),
   preview: element<HTMLImageElement>("preview"),
   previewLink: element<HTMLAnchorElement>("preview-link"),
+  download: element<HTMLAnchorElement>("download"),
   summary: element<HTMLParagraphElement>("summary"),
 };
 
-type Models = { ocr: TesseractOcrAdapter; ner: BertNerAdapter; faces: MediaPipeFaceAdapter };
+type InputMode = "printed" | "handwriting";
+type Models = { ocr: TesseractOcrAdapter | HandwritingOcrAdapter; ner: BertNerAdapter; faces: MediaPipeFaceAdapter; mode: InputMode };
 let models: Models | null = null;
 let generation = 0;
 let busy = false;
@@ -42,13 +48,14 @@ function clearPreview(): void {
   previewUrl = null;
   ui.preview.removeAttribute("src");
   ui.previewLink.removeAttribute("href");
+  ui.download.removeAttribute("href");
   ui.previewSection.hidden = true;
   ui.summary.textContent = "";
 }
 
 function refreshControls(): void {
   ui.load.disabled = busy || models !== null;
-  ui.analyze.disabled = busy || models === null || !ui.file.files?.length || !ui.question.value.trim();
+  ui.analyze.disabled = busy || models === null || models.mode !== ui.mode.value || !ui.file.files?.length || (ui.mode.value === "printed" && !ui.question.value.trim());
 }
 
 function invalidate(message: string): void {
@@ -64,6 +71,18 @@ async function disposeModels(value: Models): Promise<void> {
 
 ui.file.addEventListener("change", () => invalidate(""));
 ui.question.addEventListener("input", () => invalidate(""));
+ui.mode.addEventListener("change", () => {
+  generation += 1;
+  busy = false;
+  const old = models;
+  models = null;
+  clearPreview();
+  ui.questionGroup.hidden = ui.mode.value === "handwriting";
+  ui.modelStatus.textContent = "Models are not loaded.";
+  ui.status.textContent = "Load models for this text type.";
+  if (old) void disposeModels(old);
+  refreshControls();
+});
 
 ui.cancel.addEventListener("click", () => {
   generation += 1;
@@ -83,9 +102,10 @@ ui.load.addEventListener("click", async () => {
   const current = ++generation;
   busy = true;
   refreshControls();
-  const loading: Models = { ocr: new TesseractOcrAdapter(), ner: new BertNerAdapter(), faces: new MediaPipeFaceAdapter() };
+  const mode: InputMode = ui.mode.value === "handwriting" ? "handwriting" : "printed";
+  const loading: Models = { ocr: mode === "handwriting" ? new HandwritingOcrAdapter() : new TesseractOcrAdapter(), ner: new BertNerAdapter(), faces: new MediaPipeFaceAdapter(), mode };
   try {
-    ui.modelStatus.textContent = "Loading local OCR…";
+    ui.modelStatus.textContent = mode === "handwriting" ? "Loading local handwriting OCR…" : "Loading local OCR…";
     await loading.ocr.load("wasm");
     if (current !== generation) return;
     ui.modelStatus.textContent = "Loading local sensitive-text model…";
@@ -113,7 +133,7 @@ ui.analyze.addEventListener("click", async () => {
   const active = models;
   const file = ui.file.files?.[0];
   const question = ui.question.value.trim();
-  if (!active || !file || !question || busy) return;
+  if (!active || !file || (active.mode === "printed" && !question) || busy) return;
   const current = ++generation;
   const isStale = () => current !== generation || active !== models;
   clearPreview();
@@ -121,17 +141,17 @@ ui.analyze.addEventListener("click", async () => {
   refreshControls();
   let source: HTMLCanvasElement | null = null;
   try {
-    const intent = parseQueryIntent(question);
-    if (intent.task === "unsupported") throw new Error("QUESTION_UNSUPPORTED");
-    const questionFindings = reviewQuestion(question);
-    if (questionFindings.categories.length > 0) throw new Error("QUESTION_SENSITIVE");
+    const intent = active.mode === "printed" ? parseQueryIntent(question) : null;
+    if (intent?.task === "unsupported") throw new Error("QUESTION_UNSUPPORTED");
+    if (active.mode === "printed" && reviewQuestion(question).categories.length > 0) throw new Error("QUESTION_SENSITIVE");
     ui.status.textContent = "Decoding image locally…";
     const decoded = await decodeImageFile(file);
     source = decoded.canvas;
     if (isStale()) return;
-    ui.status.textContent = "Reading printed text locally…";
+    ui.status.textContent = active.mode === "handwriting" ? "Reading handwriting locally…" : "Reading printed text locally…";
     const ocr = await active.ocr.run(source);
     if (isStale()) return;
+    if (active.mode === "handwriting" && ocr.lines.length === 0) throw new Error("NO_TEXT_FOUND");
     ui.status.textContent = "Detecting sensitive text locally…";
     const patterns = sensitiveTextRegions(ocr);
     const entities = await active.ner.run(ocr);
@@ -139,9 +159,10 @@ ui.analyze.addEventListener("click", async () => {
     ui.status.textContent = "Detecting faces locally…";
     const faces = await active.faces.run(source);
     if (isStale()) return;
-    const relevant = groundTextField(ocr, intent.target);
-    if (relevant.length === 0) throw new Error("EVIDENCE_NOT_FOUND");
-    const sensitive: Region[] = [...patterns, ...entities, ...faces];
+    const relevant = intent?.task === "read_text_field" ? groundTextField(ocr, intent.target) : [];
+    if (active.mode === "printed" && relevant.length === 0) throw new Error("EVIDENCE_NOT_FOUND");
+    const unread = active.ocr instanceof HandwritingOcrAdapter ? active.ocr.unreadRegions : [];
+    const sensitive: Region[] = [...patterns, ...entities, ...unread, ...faces];
     const size = { width: source.width, height: source.height };
     const textPlan = planMasks(sensitive.filter((region) => region.category !== "face"), size);
     const facePlan = planMasks(faces, size, { pixels: 4, fractionOfShortSide: 0.25 });
@@ -159,17 +180,24 @@ ui.analyze.addEventListener("click", async () => {
     previewUrl = url;
     ui.preview.src = url;
     ui.previewLink.href = url;
+    ui.download.href = url;
+    ui.download.download = active.mode === "handwriting" ? "masked-note.png" : "masked-image.png";
     ui.previewSection.hidden = false;
     const categories = [...new Set(sensitive.map((region) => region.category))].sort();
-    ui.summary.textContent = `${plan.boxes.length} masks applied. Detected: ${categories.join(", ") || "none"}.${policy.state === "review_required" ? " A mask overlaps the requested field. Use a clearer crop or revise the question." : ""}`;
+    ui.summary.textContent = `${plan.boxes.length} masks applied. Detected: ${categories.join(", ") || "none"}.${unread.length ? " Unread text regions were masked; check for missed writing." : ""}${policy.state === "review_required" ? " A mask overlaps the requested field. Use a clearer crop or revise the question." : ""}`;
     ui.status.textContent = policy.state === "review_required" ? "Review needed: a mask may hide the answer." : "Masked image ready.";
   } catch (error) {
     if (!isStale()) {
-      const code = error instanceof InputError ? error.reasonCode : error instanceof Error ? error.message : "UNKNOWN";
+      const code = error instanceof InputError || error instanceof StageError ? error.reasonCode : error instanceof Error ? error.message : "UNKNOWN";
       const messages: Record<string, string> = {
         QUESTION_UNSUPPORTED: "This question is outside the four supported printed-field targets. Revise it locally.",
         QUESTION_SENSITIVE: "The question appears to contain a private field. Remove it before preparing a new artifact.",
         EVIDENCE_NOT_FOUND: "The requested printed field was not found. Try a clearer upright image or revise the question.",
+        NO_TEXT_FOUND: "No handwritten text was detected. Try a clearer, upright note.",
+        UNREAD_TEXT_REGION: "Some detected handwriting could not be read. Use a clearer note; no masked image was produced.",
+        MISSING_UNREAD_GEOMETRY: "Unread handwriting could not be located safely. No masked image was produced.",
+        INVALID_GEOMETRY: "Text positions could not be verified. Use a clearer note; no masked image was produced.",
+        GEOMETRY_MISMATCH: "Text positions did not match the image. No masked image was produced.",
         OUTPUT_CHECK_FAILED: "The outgoing PNG failed a local check. Nothing is available to share.",
         UNSUPPORTED_FORMAT: "Choose a PNG or JPEG image.",
         FILE_TOO_LARGE: "Choose an image no larger than 20 MB.",

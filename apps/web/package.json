@@ -6,13 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "fetch:handwriting-models": "node scripts/fetch-handwriting-models.mjs"
   },
   "dependencies": {
-    "@qavpe/core": "0.0.0",
-    "@qavpe/feasibility-harness": "0.0.0",
     "@huggingface/transformers": "4.3.1",
     "@mediapipe/tasks-vision": "1.1.1",
+    "@paddleocr/paddleocr-js": "0.4.2",
+    "@qavpe/core": "0.0.0",
+    "@qavpe/feasibility-harness": "0.0.0",
     "tesseract.js": "7.0.0"
   },
   "devDependencies": {

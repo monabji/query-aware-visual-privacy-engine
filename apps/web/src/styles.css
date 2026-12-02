@@ -9,7 +9,7 @@ p { line-height: 1.5; }
 #status:empty { display: none; }
 section { background: white; border: 1px solid #ced9d7; border-radius: 12px; padding: 24px; margin-top: 16px; }
 label { display: block; font-weight: 650; margin: 16px 0 7px; }
-input, textarea { display: block; width: 100%; font: inherit; padding: 10px; border: 1px solid #697b7a; border-radius: 6px; }
+input, textarea, select { display: block; width: 100%; font: inherit; padding: 10px; border: 1px solid #697b7a; border-radius: 6px; background: white; }
 textarea { resize: vertical; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 button { font: inherit; font-weight: 700; background: #185c56; border: 2px solid #185c56; border-radius: 6px; color: white; padding: 10px 16px; cursor: pointer; }
