@@ -15,7 +15,7 @@ The six-month outline comes from the source worklet and is a planning guide, not
 | 2: Local still-image application | In progress, 2026-12-01 | `apps/web` has local model loading, image decode, OCR, sensitive-text/face detection, opaque PNG rendering, and byte checks. Browser model-load smoke check stalled; real app-path and broader device evidence remain open |
 | 3: Query-aware policy and exact preview | In progress, 2026-12-01 | A deterministic `field-conflict@1` check now flags overlap between grounded answer evidence and private masks. Field-level resolution, exact question/destination preview, approval binding, and app-path evaluation remain open |
 | 4: Hosted VLM answer path | Planned | Requires local sanitizer, checks, and approval gate |
-| 5: Benchmark and method refinement | Planned | Dataset work starts in Phase 1; final comparison requires Phase 4 |
+| 5: Benchmark and method refinement | Planned; component benchmark in place, 2026-12-03 | Synthetic stress-set component comparison measured (`docs/BENCHMARK.md`). Real-photo data, grouped splits and the final comparison still require Phase 4 |
 | 6: Research package and supported release | Planned | Requires held-out evidence and documented limitations |
 | Extensions: Voice, video, wrappers | Deferred | Separate feasibility and authorization/scope decisions after the core gates |
 
@@ -130,6 +130,27 @@ Month 1: Phase 1. Month 2: Phase 2 and ongoing annotation. Month 3: Phases 3–4
 For each phase update, record date, status, deliverable paths, relevant code/config revisions, checks actually performed, observations, unresolved issues, and the next dependent action. Keep records free of user images, questions, answers, private OCR, or content hashes. Do not mark complete merely because time ran out.
 
 ## Completion records
+
+### Component benchmark, 2026-12-03: first measured run (supports Phases 2 and 5)
+
+- **Deliverables:**
+  - seeded stress set and stage-attributed scoring (`packages/pilot/src/stress.ts`, `scoring.ts`);
+  - Wilson intervals (`packages/core/src/measure/stats.ts`);
+  - benchmark page (`apps/feasibility-harness/benchmark.html`);
+  - report (`research/results/2026-12-02-benchmark-wasm.json`, revision `aea4d59`);
+  - method and findings (`docs/BENCHMARK.md`);
+  - decision D17.
+- **Checks performed:**
+  - workspace typecheck and both production builds;
+  - Vitest suites for core and pilot;
+  - a 72-scene run on desktop Chromium/WASM with all models loaded, no blocked requests and no CSP violations;
+  - the 6,480 per-element records re-aggregated offline to exactly the page's summaries.
+- **Observations:**
+  - the app pipeline (PP-OCRv5, patterns and NER) masked 93.5% [90.9, 95.3] of 504 synthetic private fields;
+  - the best Tesseract pipeline masked 57.7%;
+  - the misses come from 60° rotation, degraded birth-date labels and axis-aligned masks on rotated text.
+- **Unresolved:** real photographs, faces, combined degradations, other browsers and phones, scene-level bootstrap intervals.
+- **Next dependent action:** implement orientation handling, polygon masks and an error-tolerant birth-date rule, then rerun the benchmark against this baseline.
 
 ### Phase 2 handwriting extension, 2026-12-02: experimental, gate open
 

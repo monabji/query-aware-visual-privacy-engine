@@ -6,7 +6,8 @@
     {
       "stage": "ocr",
       "adapterId": "tesseract-js",
-      "status": "candidate",
+      "status": "baseline",
+      "statusNote": "Benchmark baseline only. The app uses PP-OCRv5, and the 2026-12-02 component benchmark measured Tesseract well below it (docs/BENCHMARK.md, D17)",
       "package": "tesseract.js@7.0.0",
       "runtimePackage": "tesseract.js-core@7.0.0",
       "model": "eng.traineddata",
@@ -35,7 +36,8 @@
       "execution": "Browser main thread, ONNX Runtime Web WASM; assets served from app origin",
       "languages": ["en"],
       "geometry": "line polygons; a detected private token masks its whole line",
-      "limits": "Real handwriting recall unmeasured; handwritten name sample currently blocks analysis; SDK requires unsafe-eval under current CSP"
+      "limits": "Real handwriting recall unmeasured; handwritten name sample currently blocks analysis; SDK requires unsafe-eval under current CSP",
+      "benchmark": "docs/BENCHMARK.md: highest synthetic recall of the measured OCR engines; text at 60° rotation still unread"
     },
     {
       "stage": "sensitive_text",
