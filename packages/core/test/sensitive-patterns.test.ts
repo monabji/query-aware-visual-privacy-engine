@@ -32,6 +32,12 @@ describe("field labels", () => {
     expect(match?.wordIndices).toEqual([1, 2]);
   });
 
+  it("keeps a value that OCR joined to its label in one word", () => {
+    const matches = findSensitiveText(syntheticOcr(["DOB:17/12/1951", "EXP 06/2027"]));
+    expect(matches).toEqual([{ category: "date_of_birth", lineIndex: 0, wordIndices: [0], mechanism: "field_label" }]);
+    expect(categories(["Tel:07700900693"])).toContain("phone_number");
+  });
+
   it("stops a private field before a same-line expiry field", () => {
     const matches = findSensitiveText(syntheticOcr(["Patient: Sam Placeholder Use by 11/2026"]));
     expect(matches.filter((match) => match.category === "person_name")).toEqual([{
