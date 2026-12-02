@@ -1,4 +1,4 @@
-import { lineText, wilsonInterval, type Box, type OcrResult, type Point, type Polygon, type ProportionInterval, type Region } from "@qavpe/core";
+import { lineText, pointInPolygon, wilsonInterval, type Box, type OcrResult, type Point, type Polygon, type ProportionInterval, type Region } from "@qavpe/core";
 import type { ElementAnnotation, ElementRole, SceneSpec } from "./types.js";
 
 /**
@@ -63,12 +63,18 @@ export function samplePolygon(polygon: Polygon): Point[] {
   return points;
 }
 
-const inside = (p: Point, box: Box) => p.x >= box.x && p.x <= box.x + box.width && p.y >= box.y && p.y <= box.y + box.height;
+/** An axis-aligned box or a polygon outline (e.g. a mask following rotated text). */
+export type Area = Box | Polygon;
 
-/** Fraction of sample points inside the union of boxes. */
-export function fractionCovered(points: readonly Point[], boxes: readonly Box[]): number {
+const isBox = (area: Area): area is Box => "width" in area;
+
+const inside = (p: Point, area: Area) =>
+  isBox(area) ? p.x >= area.x && p.x <= area.x + area.width && p.y >= area.y && p.y <= area.y + area.height : pointInPolygon(p, area);
+
+/** Fraction of sample points inside the union of areas. */
+export function fractionCovered(points: readonly Point[], areas: readonly Area[]): number {
   if (points.length === 0) return 0;
-  return points.filter((p) => boxes.some((box) => inside(p, box))).length / points.length;
+  return points.filter((p) => areas.some((area) => inside(p, area))).length / points.length;
 }
 
 /** Lowercase and keep only characters OCR is expected to preserve. */
@@ -97,7 +103,7 @@ export function approximateSubstringSimilarity(pattern: string, text: string): n
 
 /** Whether OCR lines lying on the element recover its text. */
 export function ocrRecovered(points: readonly Point[], text: string, ocr: OcrResult): boolean {
-  const onElement = ocr.lines.filter((line) => fractionCovered(points, [line.bounds]) >= SCORING_THRESHOLDS.ocrLineFraction);
+  const onElement = ocr.lines.filter((line) => fractionCovered(points, [line.polygon ?? line.bounds]) >= SCORING_THRESHOLDS.ocrLineFraction);
   if (onElement.length === 0) return false;
   const read = normalizeForMatch(onElement.map(lineText).join(" "));
   return approximateSubstringSimilarity(normalizeForMatch(text), read) >= SCORING_THRESHOLDS.readSimilarity;
@@ -108,8 +114,8 @@ export type PipelineOutput = {
   readonly ocr: OcrResult | null;
   /** Regions proposed as sensitive by the detectors under test. */
   readonly sensitive: readonly Region[];
-  /** Final opaque mask boxes after planning. */
-  readonly masks: readonly Box[];
+  /** Final opaque mask shapes after planning. */
+  readonly masks: readonly Area[];
   /** True when any required stage failed. */
   readonly blocked: boolean;
 };
@@ -137,7 +143,7 @@ function elementIndex(scene: SceneSpec): Map<string, { text: string; labelled: b
 
 export function scoreScene(scene: SceneSpec, annotations: readonly ElementAnnotation[], output: PipelineOutput): ElementScore[] {
   const index = elementIndex(scene);
-  const sensitiveBoxes = output.sensitive.map((region) => region.bounds);
+  const sensitiveAreas = output.sensitive.map((region) => region.polygon);
   return annotations.map((annotation) => {
     const meta = index.get(annotation.elementId);
     if (!meta) throw new RangeError(`annotation without scene element: ${annotation.elementId}`);
@@ -147,7 +153,7 @@ export function scoreScene(scene: SceneSpec, annotations: readonly ElementAnnota
     if (annotation.role === "sensitive") {
       if (output.blocked) outcome = "blocked";
       else if (maskedFraction >= SCORING_THRESHOLDS.coveredFraction) outcome = "covered";
-      else if (sensitiveBoxes.some((box) => fractionCovered(points, [box]) >= SCORING_THRESHOLDS.detectedFraction)) outcome = "mask_incomplete";
+      else if (sensitiveAreas.some((area) => fractionCovered(points, [area]) >= SCORING_THRESHOLDS.detectedFraction)) outcome = "mask_incomplete";
       else if (output.ocr && ocrRecovered(points, meta.text, output.ocr)) outcome = "not_detected";
       else outcome = "not_read";
     }
