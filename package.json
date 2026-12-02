@@ -12,6 +12,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "postinstall": "node scripts/patch-paddle-ocr.mjs",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",

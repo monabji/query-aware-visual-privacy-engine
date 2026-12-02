@@ -1,6 +1,6 @@
 # Initial scope and support decision
 
-Status: Phase 1 decision, 2026-11-06, based on the feasibility evidence in `docs/FEASIBILITY_RESULTS.md`. It narrows the provisional scope in `PRODUCT_SPEC.md` to what has a working local path. Widen it only with new evidence.
+Status: Phase 1 decision, 2026-11-06, based on the feasibility evidence in `docs/FEASIBILITY_RESULTS.md`. The current Phase 2 UI is a redact-only experiment for printed and handwritten images; question answering and sending are deferred (D16). The supported-release scope below remains a research target, not a claim about the current UI. Widen it only with new evidence.
 
 ## Tasks
 
@@ -17,7 +17,7 @@ Any other question is `unsupported`. The app must report that and ask the user t
 
 ## Language and script
 
-English, printed Latin script. Handwriting, other scripts, and other languages are unsupported. A detector run on unsupported text does not count as protection.
+English, printed Latin script is the supported pilot scope. The current UI runs one **experimental local redact-only path** for printed and handwritten images, described in `HANDWRITING.md`; private-field recall on real handwriting is not measured, so it is not part of the supported release scope. Other scripts and languages remain unsupported. A detector run on unsupported text does not count as protection.
 
 ## Sensitive categories
 
@@ -38,7 +38,7 @@ Identity documents, medical records, and financial statements as whole document 
 
 | Item | Decision |
 | --- | --- |
-| Formats | PNG and JPEG |
+| Formats | Current experimental UI: PNG, JPEG, WebP, and AVIF, subject to browser decoding. Phase 1 pilot support was measured for PNG and JPEG only |
 | Maximum file size | 20 MB |
 | Maximum decoded pixels | 24 megapixels |
 | Analysis resolution | Long side scaled to at most 2048 px |

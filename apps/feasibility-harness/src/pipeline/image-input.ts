@@ -10,12 +10,12 @@ export const INPUT_LIMITS = {
   maxBytes: 20 * 1024 * 1024,
   maxPixels: 24_000_000,
   maxAnalysisLongSide: 2048,
-  formats: ["png", "jpeg"] as const,
+  formats: ["png", "jpeg", "webp", "avif"] as const,
 };
 
 export type DecodedInput = {
   readonly canvas: HTMLCanvasElement;
-  readonly format: "png" | "jpeg";
+  readonly format: "png" | "jpeg" | "webp" | "avif";
   readonly exifOrientation: number;
   /** Metadata container kinds present in the original (never values). */
   readonly metadataKinds: readonly string[];
@@ -36,7 +36,7 @@ export async function decodeImageFile(file: Blob): Promise<DecodedInput> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const format = detectFormat(bytes);
   if (format === "unknown") throw new InputError("UNSUPPORTED_FORMAT");
-  const metadataKinds = format === "jpeg" ? jpegMetadataSegments(bytes) : unexpectedPngChunks(bytes);
+  const metadataKinds = format === "jpeg" ? jpegMetadataSegments(bytes) : format === "png" ? unexpectedPngChunks(bytes) : [];
   const exifOrientation = format === "jpeg" ? jpegExifOrientation(bytes) : 1;
 
   let bitmap: ImageBitmap;

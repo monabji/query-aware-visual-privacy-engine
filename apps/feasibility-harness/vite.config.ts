@@ -24,11 +24,13 @@ const VENDOR_DIRS: Record<string, string> = {
   "tesseract-core": packageDir("tesseract.js-core"),
   "mediapipe-wasm": join(packageDir("@mediapipe/tasks-vision"), "wasm"),
   "onnxruntime-web": join(packageDir("onnxruntime-web"), "dist"),
+  "paddle-onnxruntime-web": join(packageDir("@paddleocr/paddleocr-js"), "node_modules", "onnxruntime-web", "dist"),
 };
 
 /** Only the runtime files the harness loads are emitted for onnxruntime-web. */
 const VENDOR_FILTER: Record<string, RegExp> = {
   "onnxruntime-web": /^ort-wasm-simd-threaded\.asyncify\.(mjs|wasm)$/,
+  "paddle-onnxruntime-web": /^ort-wasm-simd-threaded\.(mjs|wasm)$/,
 };
 
 /**

@@ -19,6 +19,25 @@
       "geometry": "word and line axis-aligned boxes in input pixels"
     },
     {
+      "stage": "ocr",
+      "adapterId": "paddleocr-v5-handwriting",
+      "status": "experimental",
+      "verifiedOn": "2026-12-02",
+      "package": "@paddleocr/paddleocr-js@0.4.2",
+      "runtimePackage": "onnxruntime-web@1.31.1 (nested SDK dependency)",
+      "model": "PP-OCRv5_mobile_det and PP-OCRv5_mobile_rec",
+      "modelSource": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/",
+      "modelArchives": [
+        { "file": "PP-OCRv5_mobile_det_onnx_infer.tar", "sha256": "781056046C9ED77A15C94681605DB6A0F62317C2E9CCE6931C71DA2478D4BC30" },
+        { "file": "PP-OCRv5_mobile_rec_onnx_infer.tar", "sha256": "F7E792BC836F36E7EF895AD47C426D75B0B75B1650CAA6D63FE9418441FFBA8C" }
+      ],
+      "license": "Apache-2.0 (SDK); confirm archive redistribution terms before release",
+      "execution": "Browser main thread, ONNX Runtime Web WASM; assets served from app origin",
+      "languages": ["en"],
+      "geometry": "line polygons; a detected private token masks its whole line",
+      "limits": "Real handwriting recall unmeasured; handwritten name sample currently blocks analysis; SDK requires unsafe-eval under current CSP"
+    },
+    {
       "stage": "sensitive_text",
       "adapterId": "sensitive-patterns@1",
       "status": "candidate",

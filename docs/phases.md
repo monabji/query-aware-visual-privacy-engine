@@ -131,6 +131,14 @@ For each phase update, record date, status, deliverable paths, relevant code/con
 
 ## Completion records
 
+### Phase 2 handwriting extension, 2026-12-02: experimental, gate open
+
+- **Deliverables in progress:** browser PP-OCRv5 adapter, local unread-region masking, exact checked PNG preview/download, pinned asset fetch, real-handwriting source and limits (`docs/HANDWRITING.md`).
+- **Checks performed:** full workspace typecheck and web production build; local model archives hash-checked; desktop Chromium processed a real photographed GNHK note without private fields into a checked PNG. A second real note with a handwritten name produced a checked PNG with 6 masks after unread-region geometry was retained. Visual inspection found the name field and a second occurrence covered.
+- **Further local check:** the unified redact-only UI processed a user-supplied 415 × 739 JPEG handwritten medical note into a checked PNG with 5 automatic masks. An additional dragged mask regenerated a checked PNG, and undo restored the prior count. The earlier unmappable NER span failure now masks its full OCR line. Visual inspection still found medical context and a signature visible before manual correction.
+- **Unresolved:** real category recall beyond these smoke samples, handwritten OCR failures, CSP `unsafe-eval`, other browsers and phones. Manual correction is available but incomplete coverage remains possible. Phase 2 and later approval/egress gates remain open.
+
+
 ### Phase 1, 2026-11-06: complete on a narrowed scope
 
 - **Deliverables:** browser feasibility harness (`apps/feasibility-harness`); feasibility evidence (`docs/FEASIBILITY_RESULTS.md`, `research/results/2026-11-06-feasibility-*.json`); model manifest (`research/manifests/models.json`); scope and browser support decision (`docs/SCOPE.md`); related-work comparison (`docs/RELATED_WORK.md`); synthetic pilot set with paired questions (`packages/pilot`, `pilot-scenes@2`) and annotation guide (`docs/ANNOTATION_GUIDE.md`); decisions D10–D14 (`docs/DECISIONS.md`).

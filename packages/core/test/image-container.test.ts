@@ -69,3 +69,13 @@ describe("JPEG inspection", () => {
     expect(jpegExifOrientation(new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 2]))).toBe(1);
   });
 });
+
+describe("additional browser image inputs", () => {
+  it("recognizes WebP and AVIF container signatures", () => {
+    const webp = new Uint8Array([82, 73, 70, 70, 12, 0, 0, 0, 87, 69, 66, 80, 86, 80, 56, 32]);
+    const avif = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 97, 118, 105, 102]);
+    expect(detectFormat(webp)).toBe("webp");
+    expect(detectFormat(avif)).toBe("avif");
+    expect(detectFormat(new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 104, 101, 105, 99]))).toBe("unknown");
+  });
+});
