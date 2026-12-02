@@ -106,6 +106,16 @@ The first run (`docs/BENCHMARK.md`) supports keeping PP-OCRv5 together with both
 
 Do not train a project model yet. Revisit when real-photo, consented evaluation shows a gap these fixes cannot close. The first training candidate is a PII-specific token classifier to replace `bert-base-NER`; it needs licensed data, browser export, and re-benchmarking. Synthetic results do not support a product accuracy claim. Faces, real photographs, other browsers and combined degradations remain unmeasured.
 
+## D18, 2026-12-03: rotated-text masks, deskew pass and label-joined values
+
+Status: accepted. The user asked for the three engineering fixes D17 identified. Adopt them in the shared pipeline used by the web app and the benchmark:
+
+- `mask-plan@2`: a rotated four-point text region is masked by a rectangle aligned with its reading direction. Rendering and the opaque-mask check share one pixel raster, so they agree on every masked pixel. Axis-aligned regions and manual masks are unchanged.
+- The PP-OCRv5 adapter estimates the dominant text angle from its first pass, weighting by line length. At 15–75° it reads a straightened copy padded with the image's border colour, maps lines back, and drops second-pass detections lying mostly outside the image. First-pass results are kept unless a second-pass line read the same place, so the second pass only adds protection.
+- The field-label rule keeps a value that OCR joined to its label in one word (`DOB:17/12/1951`).
+
+Evidence: the rerun (`docs/BENCHMARK.md`) raised app-pipeline recall from 93.5% to 99.6% [98.6, 99.9]. Answer evidence damage fell from 15.3% to 0.7%, and PP-OCRv5 can no longer read any private field in the masked artifacts. D17's attribution of the birth-date misses to degraded labels was wrong; the cause was the joined word. The straightened pass roughly doubles OCR time on strongly rotated images. These are synthetic results on the set used to find the fixes; they do not support a product accuracy claim. D17's guidance not to train a model yet still holds, and harder held-out conditions are the next benchmark need.
+
 ## Future decision template
 
 

@@ -37,7 +37,7 @@
       "languages": ["en"],
       "geometry": "line polygons; a detected private token masks its whole line",
       "limits": "Real handwriting recall unmeasured; handwritten name sample currently blocks analysis; SDK requires unsafe-eval under current CSP",
-      "benchmark": "docs/BENCHMARK.md: highest synthetic recall of the measured OCR engines; text at 60° rotation still unread"
+      "benchmark": "docs/BENCHMARK.md: highest synthetic recall of the measured OCR engines; with the straightened second pass (D18), 60° text is read"
     },
     {
       "stage": "sensitive_text",

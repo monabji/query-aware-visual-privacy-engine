@@ -131,6 +131,24 @@ For each phase update, record date, status, deliverable paths, relevant code/con
 
 ## Completion records
 
+### Component benchmark rerun, 2026-12-03: three fixes measured (supports Phases 2 and 5)
+
+- **Deliverables:**
+  - rotated-text masks (`packages/core/src/sanitize/mask-plan.ts`, `mask-plan@2`; geometry helpers in `geometry.ts`);
+  - straightened second OCR pass (`apps/feasibility-harness/src/adapters/ocr-paddle.ts`);
+  - label-joined value fix (`packages/core/src/text/sensitive-patterns.ts`);
+  - report (`research/results/2026-12-03-benchmark-wasm.json`, revision `74f6541`);
+  - before/after comparison (`docs/BENCHMARK.md`);
+  - decision D18.
+- **Checks performed:**
+  - workspace typecheck, both production builds, and the core and pilot Vitest suites (64 and 26 tests);
+  - new tests for oriented geometry, OCR outlines, rotated mask rasters and the joined `DOB:` value;
+  - a 72-scene run on desktop Chromium/WASM, with no blocked requests or CSP violations, and outcome counts re-aggregated from the records;
+  - the web app redacted a locally generated 30° fixture with masks that follow each line and leave neighbouring lines readable.
+- **Observations:** app-pipeline recall rose from 93.5% to 99.6% [98.6, 99.9]; evidence damage fell from 15.3% to 0.7%; no private field stayed readable to either OCR engine after masking. The two misses are partly masked addresses at 60° and at low contrast.
+- **Unresolved:** the stress set is near ceiling and was used to find the fixes; real photographs, faces, combined degradations, mixed or upside-down orientations, other browsers and phones remain unmeasured.
+- **Next dependent action:** add harder held-out conditions to the stress set, then real-photo evaluation under Phase 4.
+
 ### Component benchmark, 2026-12-03: first measured run (supports Phases 2 and 5)
 
 - **Deliverables:**
