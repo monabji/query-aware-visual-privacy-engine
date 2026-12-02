@@ -6,7 +6,7 @@ header { margin-bottom: 28px; }
 h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; margin: 0 0 12px; }
 h2 { margin-top: 0; font-size: 1.25rem; }
 p { line-height: 1.5; }
-.eyebrow { text-transform: uppercase; letter-spacing: .12em; font-weight: 700; color: #396b68; }
+#status:empty { display: none; }
 section { background: white; border: 1px solid #ced9d7; border-radius: 12px; padding: 24px; margin-top: 16px; }
 label { display: block; font-weight: 650; margin: 16px 0 7px; }
 input, textarea { display: block; width: 100%; font: inherit; padding: 10px; border: 1px solid #697b7a; border-radius: 6px; }

@@ -6,4 +6,6 @@ The page follows the processing order: load local models, select a PNG or JPEG a
 
 Use high contrast neutral surfaces, one prominent action per step, visible focus states, labeled controls, and status text announced through `aria-live`. Do not place private OCR strings or detected values in status messages. The preview shows the exact newly encoded PNG bytes, not a redrawn approximation. State changes clear stale preview URLs and invalidate pending work.
 
+Keep persistent helper copy short. Show processing details only while a stage is running, and keep specific error and review messages when the user needs to act. The preview retains a concise reminder that detection can miss private details and that sending is disabled.
+
 The initial view targets desktop Chromium, the sole measured browser. Other devices and browsers are not yet claimed. The preview should fit the viewport while allowing the user to open it at full size. No sensitive original-image thumbnail is needed in the first screen.

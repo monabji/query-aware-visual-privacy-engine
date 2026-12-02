@@ -10,31 +10,28 @@
   <body>
     <main>
       <header>
-        <p class="eyebrow">Local image review</p>
-        <h1>Review what a model would see</h1>
-        <p>Prepare a masked image in this browser. This version cannot send images or questions to a hosted model.</p>
+        <h1>Mask private details</h1>
       </header>
       <section aria-labelledby="models-title">
-        <h2 id="models-title">1. Load local analysis</h2>
-        <p>Model files are downloaded. Your image and question are not uploaded.</p>
+        <h2 id="models-title">1. Load models</h2>
+        <p>Analysis runs in your browser.</p>
         <button id="load" type="button">Load models</button>
         <p id="model-status" role="status" aria-live="polite">Models are not loaded.</p>
       </section>
       <section aria-labelledby="input-title">
         <h2 id="input-title">2. Choose an image and question</h2>
-        <label for="file">PNG or JPEG, up to 20 MB and 24 megapixels</label>
+        <label for="file">Image (PNG or JPEG, max 20 MB)</label>
         <input id="file" type="file" accept="image/png,image/jpeg" />
-        <label for="question">Question about a printed expiry date, manufacture date, batch number, or strength</label>
+        <label for="question">Question</label>
         <textarea id="question" rows="3" maxlength="1000" placeholder="What expiry date is printed on this package?"></textarea>
         <div class="actions"><button id="analyze" type="button" disabled>Prepare masked image</button><button id="cancel" type="button">Clear session</button></div>
-        <p id="status" role="status" aria-live="polite">Choose an image and load models.</p>
+        <p id="status" role="status" aria-live="polite"></p>
       </section>
       <section id="preview-section" aria-labelledby="preview-title" hidden>
-        <h2 id="preview-title">3. Inspect the checked artifact</h2>
-        <p>The image below is decoded from the exact freshly encoded PNG. Black rectangles replace detected sensitive regions. Detection can miss private content, especially rotated text and faces.</p>
+        <h2 id="preview-title">3. Masked image</h2>
         <a id="preview-link" target="_blank" rel="noopener noreferrer"><img id="preview" alt="Masked PNG prepared locally" /></a>
         <p id="summary"></p>
-        <p class="warning">Sending is disabled. Review the image yourself; this check does not establish that it is safe to share.</p>
+        <p class="warning">Check the image carefully. Detection can miss private details, especially faces and rotated text. Sending is disabled.</p>
       </section>
     </main>
     <script type="module" src="/src/main.ts"></script>

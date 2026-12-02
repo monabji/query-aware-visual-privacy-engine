@@ -1,5 +1,5 @@
 import "./styles.css";
-import { groundTextField, maskedAreaFraction, parseQueryIntent, planMasks, reviewQuestion, sensitiveTextRegions, type Region } from "@qavpe/core";
+import { groundTextField, parseQueryIntent, planMasks, reviewQuestion, sensitiveTextRegions, type Region } from "@qavpe/core";
 import { TesseractOcrAdapter } from "../../feasibility-harness/src/adapters/ocr-tesseract.js";
 import { BertNerAdapter } from "../../feasibility-harness/src/adapters/ner-transformers.js";
 import { MediaPipeFaceAdapter } from "../../feasibility-harness/src/adapters/face-mediapipe.js";
@@ -62,8 +62,8 @@ async function disposeModels(value: Models): Promise<void> {
   await Promise.allSettled([value.ocr.dispose(), value.ner.dispose(), value.faces.dispose()]);
 }
 
-ui.file.addEventListener("change", () => invalidate("Image changed. Prepare a new masked artifact."));
-ui.question.addEventListener("input", () => invalidate("Question changed. Prepare a new masked artifact."));
+ui.file.addEventListener("change", () => invalidate(""));
+ui.question.addEventListener("input", () => invalidate(""));
 
 ui.cancel.addEventListener("click", () => {
   generation += 1;
@@ -74,7 +74,7 @@ ui.cancel.addEventListener("click", () => {
   ui.question.value = "";
   clearPreview();
   ui.modelStatus.textContent = "Models are not loaded.";
-  ui.status.textContent = "Session cleared. Any running analysis result will be discarded.";
+  ui.status.textContent = "Session cleared.";
   if (old) void disposeModels(old);
   refreshControls();
 });
@@ -95,8 +95,8 @@ ui.load.addEventListener("click", async () => {
     await loading.faces.load("wasm");
     if (current !== generation) return;
     models = loading;
-    ui.modelStatus.textContent = "Local models loaded. Face detection is provisional and has not been evaluated on consented face photos.";
-    ui.status.textContent = "Choose a PNG or JPEG and enter a supported printed-field question.";
+    ui.modelStatus.textContent = "Models ready.";
+    ui.status.textContent = "";
   } catch {
     if (current === generation) {
       ui.modelStatus.textContent = "A required local model could not load. Check browser support or connectivity and try again.";
@@ -160,8 +160,8 @@ ui.analyze.addEventListener("click", async () => {
     ui.previewLink.href = url;
     ui.previewSection.hidden = false;
     const categories = [...new Set(sensitive.map((region) => region.category))].sort();
-    ui.summary.textContent = `${plan.boxes.length} opaque masks applied (${(maskedAreaFraction(plan) * 100).toFixed(1)}% of pixels). Detected categories: ${categories.join(", ") || "none"}. The question was checked locally for known patterns; no content was sent.`;
-    ui.status.textContent = "Checked PNG ready for local review. Sending is disabled.";
+    ui.summary.textContent = `${plan.boxes.length} masks applied. Detected: ${categories.join(", ") || "none"}.`;
+    ui.status.textContent = "Masked image ready.";
   } catch (error) {
     if (!isStale()) {
       const code = error instanceof InputError ? error.reasonCode : error instanceof Error ? error.message : "UNKNOWN";
