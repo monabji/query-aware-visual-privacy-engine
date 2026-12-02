@@ -1,5 +1,5 @@
 import "./styles.css";
-import { planMasks, sensitiveTextRegions, type Box, type MaskPlan, type Region } from "@qavpe/core";
+import { boxShape, mergePlans, planMasks, sensitiveTextRegions, type Box, type MaskPlan, type Region } from "@qavpe/core";
 import { BertNerAdapter } from "../../feasibility-harness/src/adapters/ner-transformers.js";
 import { MediaPipeFaceAdapter } from "../../feasibility-harness/src/adapters/face-mediapipe.js";
 import { StageError } from "../../feasibility-harness/src/adapters/types.js";
@@ -106,6 +106,7 @@ function currentPlan(): MaskPlan {
   if (!autoPlan) throw new Error("NO_PLAN");
   return {
     ...autoPlan,
+    shapes: [...autoPlan.shapes, ...manualBoxes.map(boxShape)],
     boxes: [...autoPlan.boxes, ...manualBoxes],
     regionIds: [...autoPlan.regionIds, ...manualBoxes.map((_, index) => `manual-${index}`)],
   };
@@ -211,7 +212,7 @@ ui.analyze.addEventListener("click", async () => {
     const size = { width: source.width, height: source.height };
     const textPlan = planMasks(sensitive.filter((region) => region.category !== "face"), size);
     const facePlan = planMasks(faces, size, { pixels: 4, fractionOfShortSide: 0.25 });
-    autoPlan = { ...textPlan, boxes: [...textPlan.boxes, ...facePlan.boxes], regionIds: [...textPlan.regionIds, ...facePlan.regionIds] };
+    autoPlan = mergePlans(textPlan, facePlan);
     autoCategories = [...new Set(sensitive.map((region) => region.category))].sort();
     unreadCount = unread.length;
     sourceCanvas = source;
