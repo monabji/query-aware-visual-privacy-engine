@@ -136,10 +136,12 @@ describe("summarizeRecords", () => {
       record("b", "not_read"),
       record("a", null, { role: "evidence", category: null, maskedFraction: 0.5 }),
       record("a", null, { role: "benign", category: null, maskedFraction: 0.2 }),
+      record("a", null, { role: "benign", category: null, elementId: "phone-prefix", maskedFraction: 1 }),
     ]);
     expect(summaries.map((s) => s.pipeline)).toEqual(["a", "b"]);
     expect(summaries[0]!.evidenceDamaged.rate).toBe(1);
-    expect(summaries[0]!.benignOverRedacted.rate).toBe(0);
+    expect(summaries[0]!.benignOverRedacted).toMatchObject({ rate: 0, trials: 1 });
+    expect(summaries[0]!.labelsMasked).toMatchObject({ rate: 1, trials: 1 });
     expect(summaries[1]!.evidenceDamaged.rate).toBeNull();
   });
 });

@@ -186,7 +186,10 @@ export type PipelineSummary = {
   readonly byCategory: readonly RecallSlice[];
   readonly byLabel: readonly RecallSlice[];
   readonly evidenceDamaged: ProportionInterval;
+  /** Standalone benign text (not a field label) masked beyond the threshold. */
   readonly benignOverRedacted: ProportionInterval;
+  /** Printed field labels ("Tel:") masked beyond the threshold, typically by whole-line masks. */
+  readonly labelsMasked: ProportionInterval;
 };
 
 function slice(key: string, records: readonly ElementRecord[]): RecallSlice {
@@ -211,6 +214,9 @@ function groupBy(records: readonly ElementRecord[], key: (r: ElementRecord) => s
   return [...groups.entries()].map(([k, list]) => slice(k, list));
 }
 
+/** Field labels are annotated as `${elementId}-prefix` by the renderer. */
+const isLabel = (record: ElementRecord) => record.elementId.endsWith("-prefix");
+
 /** Aggregate records per pipeline. Blocked elements stay in every denominator. */
 export function summarizeRecords(records: readonly ElementRecord[]): PipelineSummary[] {
   const pipelines = [...new Set(records.map((r) => r.pipeline))];
@@ -218,7 +224,10 @@ export function summarizeRecords(records: readonly ElementRecord[]): PipelineSum
     const mine = records.filter((r) => r.pipeline === pipeline);
     const sensitive = mine.filter((r) => r.role === "sensitive");
     const evidence = mine.filter((r) => r.role === "evidence");
-    const benign = mine.filter((r) => r.role === "benign");
+    const benign = mine.filter((r) => r.role === "benign" && !isLabel(r));
+    const labels = mine.filter((r) => r.role === "benign" && isLabel(r));
+    const overThreshold = (list: readonly ElementRecord[]) =>
+      wilsonInterval(list.filter((r) => r.maskedFraction > SCORING_THRESHOLDS.benignOverRedactedFraction).length, list.length);
     return {
       pipeline,
       overall: slice("all", sensitive),
@@ -226,7 +235,8 @@ export function summarizeRecords(records: readonly ElementRecord[]): PipelineSum
       byCategory: groupBy(sensitive, (r) => r.category ?? "uncategorized"),
       byLabel: groupBy(sensitive, (r) => (r.labelled ? "labelled" : "unlabelled")),
       evidenceDamaged: wilsonInterval(evidence.filter((r) => r.maskedFraction > SCORING_THRESHOLDS.evidenceDamagedFraction).length, evidence.length),
-      benignOverRedacted: wilsonInterval(benign.filter((r) => r.maskedFraction > SCORING_THRESHOLDS.benignOverRedactedFraction).length, benign.length),
+      benignOverRedacted: overThreshold(benign),
+      labelsMasked: overThreshold(labels),
     };
   });
 }
