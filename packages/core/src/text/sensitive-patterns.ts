@@ -49,6 +49,26 @@ const FIELD_LABELS: readonly FieldLabel[] = [
   { category: "phone_number", pattern: /\b(?:tel|phone|mobile|ph)\b\.?\s*[:\-]?/i, continuationLines: 0 },
 ];
 
+// A separate printed field can share one OCR line with a private value. Stop
+// at recognised field anchors so a "Patient" value cannot consume "Use by".
+// Unknown trailing content remains covered conservatively.
+const OTHER_FIELD_ANCHOR = /\b(?:use\s+by|best\s+before|exp(?:iry|ires|iration)?(?:\s+date)?|mfg|mfd|manufactured(?:\s+on)?|batch|lot)\b\.?\s*[:\-]?/gi;
+
+function nextFieldStart(text: string, valueStart: number): number {
+  let end = text.length;
+  for (const label of FIELD_LABELS) {
+    const flags = label.pattern.flags.includes("g") ? label.pattern.flags : `${label.pattern.flags}g`;
+    const pattern = new RegExp(label.pattern.source, flags);
+    pattern.lastIndex = valueStart;
+    const next = pattern.exec(text);
+    if (next) end = Math.min(end, next.index);
+  }
+  OTHER_FIELD_ANCHOR.lastIndex = valueStart;
+  const other = OTHER_FIELD_ANCHOR.exec(text);
+  if (other) end = Math.min(end, other.index);
+  return end;
+}
+
 export type SensitiveTextMatch = {
   readonly category: SensitiveCategory;
   readonly lineIndex: number;
@@ -92,7 +112,7 @@ function labelMatches(lines: readonly OcrLine[], lineIndex: number): SensitiveTe
     const valueStart = found.index + found[0].length;
     // Words wholly or partly inside the label are the label, not the value.
     const labelWords = new Set(wordsInSpan(line, found.index, valueStart));
-    const valueOnLine = wordsInSpan(line, valueStart, text.length).filter(
+    const valueOnLine = wordsInSpan(line, valueStart, nextFieldStart(text, valueStart)).filter(
       (index) => !labelWords.has(index),
     );
     if (valueOnLine.length > 0) {
@@ -102,7 +122,7 @@ function labelMatches(lines: readonly OcrLine[], lineIndex: number): SensitiveTe
     for (let offset = 1; offset <= continuation; offset += 1) {
       const next = lines[lineIndex + offset];
       if (!next || next.words.length === 0) break;
-      if (FIELD_LABELS.some((other) => other.pattern.test(lineText(next)))) break;
+      if (FIELD_LABELS.some((other) => other.pattern.test(lineText(next))) || nextFieldStart(lineText(next), 0) < lineText(next).length) break;
       matches.push({
         category: label.category,
         lineIndex: lineIndex + offset,

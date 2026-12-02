@@ -32,6 +32,21 @@ describe("field labels", () => {
     expect(match?.wordIndices).toEqual([1, 2]);
   });
 
+  it("stops a private field before a same-line expiry field", () => {
+    const matches = findSensitiveText(syntheticOcr(["Patient: Sam Placeholder Use by 11/2026"]));
+    expect(matches.filter((match) => match.category === "person_name")).toEqual([{
+      category: "person_name",
+      lineIndex: 0,
+      wordIndices: [1, 2],
+      mechanism: "field_label",
+    }]);
+  });
+
+  it("stops an address continuation before a new printed field", () => {
+    const matches = findSensitiveText(syntheticOcr(["Address:", "12 Sample Street", "EXP 02/2027"]));
+    expect(matches.filter((match) => match.category === "postal_address").map((match) => match.lineIndex)).toEqual([1]);
+  });
+
   it("does not treat product or brand names as personal names", () => {
     expect(categories(["Product name: Paracetamol"])).toEqual([]);
   });
