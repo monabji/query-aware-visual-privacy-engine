@@ -21,7 +21,7 @@ npm run typecheck
 npm test
 ```
 
-`npm test` runs the Vitest suites for `@qavpe/core` (geometry, sensitive-text detection, intent parsing, grounding, mask planning, container inspection, statistics) and `@qavpe/pilot` (scene integrity and render geometry).
+`npm test` runs the Vitest suites for `@qavpe/core` (geometry, sensitive-text detection, intent parsing, grounding, mask planning, container inspection, statistics) and `@qavpe/pilot` (scene integrity, render geometry, the stress-set generator, and element scoring).
 
 ## Feasibility harness
 
@@ -41,6 +41,21 @@ To compare backends, reload the page and choose WebGPU or WASM before loading. A
 
 The dev server sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. These headers enable threaded WASM and whole-page memory measurement. The page's Content-Security-Policy limits network access to this origin and the declared model-asset hosts.
 
+## Component benchmark
+
+```bash
+npm run fetch:handwriting-models --workspace @qavpe/web
+npm run harness
+```
+
+Open `http://localhost:5173/benchmark.html`. The fetch command is needed once, because the benchmark loads the same pinned PP-OCRv5 archives as the web app.
+
+1. **Load models.** This loads Tesseract, PP-OCRv5 and BERT NER on WASM.
+2. **Run benchmark.** The seed and variant count select the stress set; the defaults reproduce the committed run. The residual read check re-reads each masked artifact with both OCR engines, which adds four OCR passes per scene.
+3. **Download report JSON.** Save measured runs under `research/results/` with the date and `benchmark` in the file name, and replace the user-agent string with the browser engine and version before committing.
+
+Method, metrics and current results are in `BENCHMARK.md`. The same revision and visibility rules as the feasibility harness apply.
+
 ## Local review app (Phase 2 in progress)
 
 ```bash
@@ -57,8 +72,8 @@ The first model load may require roughly 156 MB of downloads on the WASM path, b
 | Path | Contents |
 | --- | --- |
 | `packages/core` | Shared contracts and pure, environment-independent logic, with tests |
-| `packages/pilot` | Synthetic pilot scenes, renderer, and integrity tests |
-| `apps/feasibility-harness` | Phase 1 browser harness: local model adapters, pipeline, measurement |
+| `packages/pilot` | Synthetic pilot scenes, seeded stress set, renderer, element scoring, and tests |
+| `apps/feasibility-harness` | Browser research harness: shared local model adapters, Phase 1 feasibility page, component benchmark page |
 | `apps/web` | Local still-image review app, in progress |
 | `research/manifests` | Pinned model and dataset manifests |
 | `research/results` | Content-free measured results |

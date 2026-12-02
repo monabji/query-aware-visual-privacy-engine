@@ -98,6 +98,14 @@ Status: provisional, outside the supported release scope. The user requested red
 
 Status: accepted for the current Phase 2 app. The user requested an upload-and-redact workflow for ordinary images and handwritten notes, with LLM use later. Use one local printed/handwritten path, show the checked PNG, and let the user add or undo opaque masks before downloading. Do not show a question or send action yet. PNG, JPEG, WebP, and AVIF are accepted when the browser can decode them within the existing size limits. This supersedes D15's separate handwriting mode without changing the client-only privacy boundary. Automatic coverage remains experimental; medical records are not supported as whole documents. Revisit task-aware policy, approval, and hosted answering in later phases.
 
+## D17, 2026-12-03: component benchmark and model direction
+
+Status: accepted for component selection; provisional for release. The user asked for a proper benchmark that shows results, can be extended, and shows whether the current models are the best choice or the project should build its own. Adopt the seeded one-factor stress set (`stress-set@1`) and stage-attributed element scoring (`element-scoring@1`) as the standard component comparison. Run it on the harness benchmark page and commit content-free reports under `research/results/`.
+
+The first run (`docs/BENCHMARK.md`) supports keeping PP-OCRv5 together with both the patterns and BERT NER detectors: 93.5% recall, against 57.7% for the best Tesseract combination. Neither detector alone exceeds 69%. Tesseract remains only as a baseline. The remaining misses come from 60° rotation, birth dates when the `DOB:` label is degraded, and axis-aligned masks on rotated text. These call for engineering fixes (orientation handling, polygon masks, an error-tolerant birth-date rule) before any model training. Residual checks must use a reader at least as strong as the sanitizer's OCR: masked Tesseract output still exposed 26% of private fields to PP-OCRv5.
+
+Do not train a project model yet. Revisit when real-photo, consented evaluation shows a gap these fixes cannot close. The first training candidate is a PII-specific token classifier to replace `bert-base-NER`; it needs licensed data, browser export, and re-benchmarking. Synthetic results do not support a product accuracy claim. Faces, real photographs, other browsers and combined degradations remain unmeasured.
+
 ## Future decision template
 
 
