@@ -1,5 +1,5 @@
 import type { Region } from "../contracts.js";
-import { coverageByUnion } from "../geometry.js";
+import { polygonCoverage } from "../geometry.js";
 import type { MaskPlan } from "../sanitize/mask-plan.js";
 
 /** Conservative policy: relevance never removes a sensitive mask. */
@@ -20,7 +20,7 @@ export type QueryPolicyResult = {
 export function resolveQueryPolicy(relevant: readonly Region[], plan: MaskPlan): QueryPolicyResult {
   const conflicts = relevant
     .filter((region) => region.kind === "relevant")
-    .map((region) => ({ relevantRegionId: region.id, maskedFraction: coverageByUnion(region.bounds, plan.boxes) }))
+    .map((region) => ({ relevantRegionId: region.id, maskedFraction: polygonCoverage(region.polygon, plan.shapes) }))
     .filter((conflict) => conflict.maskedFraction > 0);
   return {
     version: QUERY_POLICY_VERSION,

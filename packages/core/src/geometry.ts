@@ -220,3 +220,88 @@ export function toCanonical(box: Box, transform: ScaleTransform): Box {
     height: box.height / transform.scaleY,
   };
 }
+
+/** Ray-casting point-in-polygon test. Points exactly on an edge may fall either way. */
+export function pointInPolygon(point: Point, polygon: Polygon): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+    const a = polygon[i] as Point;
+    const b = polygon[j] as Point;
+    if (a.y > point.y !== b.y > point.y && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+/** True for a four-corner polygon whose edges are all horizontal or vertical. */
+export function isAxisAligned(polygon: Polygon): boolean {
+  if (polygon.length !== 4) return false;
+  return polygon.every((p, i) => {
+    const q = polygon[(i + 1) % 4] as Point;
+    return Math.abs(p.x - q.x) < 1e-6 || Math.abs(p.y - q.y) < 1e-6;
+  });
+}
+
+/**
+ * Unit reading direction of a text quadrilateral annotated as
+ * [top-left, top-right, bottom-right, bottom-left]: the mean of its top and
+ * bottom edges. Falls back to horizontal for degenerate input.
+ */
+export function readingDirection(polygon: Polygon): Point {
+  const [tl, tr, br, bl] = polygon;
+  if (polygon.length !== 4 || !tl || !tr || !br || !bl) return { x: 1, y: 0 };
+  const dx = tr.x - tl.x + (br.x - bl.x);
+  const dy = tr.y - tl.y + (br.y - bl.y);
+  const length = Math.hypot(dx, dy);
+  return length > 1e-9 ? { x: dx / length, y: dy / length } : { x: 1, y: 0 };
+}
+
+/**
+ * Smallest rectangle aligned with `direction` that contains every point,
+ * grown by `pad` on each side. Corners follow [top-left, top-right,
+ * bottom-right, bottom-left] in the rotated frame.
+ */
+export function orientedRectangle(points: readonly Point[], direction: Point, pad = 0): Polygon {
+  if (points.length === 0) throw new GeometryError("oriented rectangle requires at least one point");
+  const u = direction;
+  const n = { x: -u.y, y: u.x };
+  let uMin = Infinity;
+  let uMax = -Infinity;
+  let nMin = Infinity;
+  let nMax = -Infinity;
+  for (const p of points) {
+    const a = p.x * u.x + p.y * u.y;
+    const b = p.x * n.x + p.y * n.y;
+    uMin = Math.min(uMin, a);
+    uMax = Math.max(uMax, a);
+    nMin = Math.min(nMin, b);
+    nMax = Math.max(nMax, b);
+  }
+  const at = (a: number, b: number): Point => ({ x: a * u.x + b * n.x, y: a * u.y + b * n.y });
+  return [at(uMin - pad, nMin - pad), at(uMax + pad, nMin - pad), at(uMax + pad, nMax + pad), at(uMin - pad, nMax + pad)];
+}
+
+/** Side lengths of a rectangle polygon from orientedRectangle: [along, across]. */
+export function rectangleExtents(polygon: Polygon): [number, number] {
+  const [a, b, , d] = polygon;
+  if (!a || !b || !d) throw new GeometryError("expected a four-corner polygon");
+  return [Math.hypot(b.x - a.x, b.y - a.y), Math.hypot(d.x - a.x, d.y - a.y)];
+}
+
+/**
+ * Fraction of `target` covered by the union of `shapes`, estimated on a
+ * regular grid of sample points inside the target polygon.
+ */
+export function polygonCoverage(target: Polygon, shapes: readonly Polygon[], samplesPerSide = 16): number {
+  const box = polygonBounds(target);
+  let inside = 0;
+  let covered = 0;
+  for (let j = 0; j < samplesPerSide; j += 1) {
+    for (let i = 0; i < samplesPerSide; i += 1) {
+      const p = { x: box.x + ((i + 0.5) / samplesPerSide) * box.width, y: box.y + ((j + 0.5) / samplesPerSide) * box.height };
+      if (!pointInPolygon(p, target)) continue;
+      inside += 1;
+      if (shapes.some((shape) => pointInPolygon(p, shape))) covered += 1;
+    }
+  }
+  return inside === 0 ? 0 : covered / inside;
+}

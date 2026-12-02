@@ -1,6 +1,7 @@
 import {
   findSensitiveText,
   maskedAreaFraction,
+  mergePlans,
   parseQueryIntent,
   planMasks,
   groundTextField,
@@ -126,7 +127,7 @@ export class FeasibilityRunner {
     const faces = analysis.sensitive.filter((r) => r.category === "face");
     const textPlan = planMasks(text, size);
     const facePlan = planMasks(faces, size, FACE_MARGIN);
-    return { ...textPlan, boxes: [...textPlan.boxes, ...facePlan.boxes], regionIds: [...textPlan.regionIds, ...facePlan.regionIds] };
+    return mergePlans(textPlan, facePlan);
   }
 
   async runPilot(repeats: number, signal: AbortSignal, onScene?: (scene: SceneSpec, canvas: HTMLCanvasElement, artifact: HTMLCanvasElement) => void): Promise<FeasibilityReport> {

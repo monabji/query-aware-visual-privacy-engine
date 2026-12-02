@@ -154,7 +154,7 @@ export class BenchmarkRunner {
             ? []
             : [...(detectors === "ner" ? [] : patterns), ...(usesNer ? (entities ?? []) : []), ...unread];
           const plan = planMasks(sensitive, size);
-          const output: PipelineOutput = { ocr, sensitive, masks: plan.boxes, blocked };
+          const output: PipelineOutput = { ocr, sensitive, masks: plan.shapes, blocked };
           for (const score of scoreScene(scene, rendered.annotations, output)) {
             records.push({ ...score, pipeline, sceneId: scene.id, axis: scene.axis, level });
           }

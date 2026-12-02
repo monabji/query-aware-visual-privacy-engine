@@ -5,7 +5,13 @@ import {
   coverageByUnion,
   coverageOf,
   expandBox,
+  isAxisAligned,
+  orientedRectangle,
+  pointInPolygon,
   polygonBounds,
+  polygonCoverage,
+  readingDirection,
+  rectangleExtents,
   resizeTransform,
   toCanonical,
   toPixelBox,
@@ -101,5 +107,39 @@ describe("transforms", () => {
         { x: 5, y: 5, width: 2, height: 2 },
       ]),
     ).toEqual({ x: 0, y: 0, width: 7, height: 7 });
+  });
+});
+
+describe("oriented geometry", () => {
+  // A 20x4 rectangle rotated 30 degrees: tl, tr, br, bl in reading order.
+  const c = Math.cos(Math.PI / 6);
+  const sn = Math.sin(Math.PI / 6);
+  const at = (u: number, v: number) => ({ x: 50 + u * c - v * sn, y: 50 + u * sn + v * c });
+  const rotated = [at(-10, -2), at(10, -2), at(10, 2), at(-10, 2)];
+
+  it("recognises axis-aligned and rotated quadrilaterals", () => {
+    expect(isAxisAligned([{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 2 }, { x: 0, y: 2 }])).toBe(true);
+    expect(isAxisAligned(rotated)).toBe(false);
+  });
+
+  it("recovers the reading direction and a padded oriented rectangle", () => {
+    const u = readingDirection(rotated);
+    expect(u.x).toBeCloseTo(c);
+    expect(u.y).toBeCloseTo(sn);
+    const [along, across] = rectangleExtents(orientedRectangle(rotated, u, 1));
+    expect(along).toBeCloseTo(22);
+    expect(across).toBeCloseTo(6);
+  });
+
+  it("tests points against a polygon", () => {
+    expect(pointInPolygon({ x: 50, y: 50 }, rotated)).toBe(true);
+    expect(pointInPolygon(at(0, 3), rotated)).toBe(false);
+  });
+
+  it("measures polygon coverage by a union of shapes", () => {
+    expect(polygonCoverage(rotated, [rotated])).toBe(1);
+    expect(polygonCoverage(rotated, [])).toBe(0);
+    const half = [at(-11, -3), at(0, -3), at(0, 3), at(-11, 3)];
+    expect(polygonCoverage(rotated, [half])).toBeCloseTo(0.5, 1);
   });
 });

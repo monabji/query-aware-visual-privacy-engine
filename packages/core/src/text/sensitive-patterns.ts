@@ -1,6 +1,6 @@
 import type { Region, SensitiveCategory } from "../contracts.js";
-import { boxToPolygon, unionBoxes } from "../geometry.js";
-import { lineText, wordsInSpan, type OcrLine, type OcrResult } from "./ocr.js";
+import { unionBoxes } from "../geometry.js";
+import { lineText, wordOffsets, wordsInSpan, wordsOutline, type OcrLine, type OcrResult } from "./ocr.js";
 
 /**
  * Deterministic sensitive-text detection over OCR output.
@@ -110,10 +110,11 @@ function labelMatches(lines: readonly OcrLine[], lineIndex: number): SensitiveTe
     const found = label.pattern.exec(text);
     if (!found) continue;
     const valueStart = found.index + found[0].length;
-    // Words wholly or partly inside the label are the label, not the value.
-    const labelWords = new Set(wordsInSpan(line, found.index, valueStart));
+    // Only words wholly inside the label are the label. OCR often joins a
+    // label to its value ("DOB:17/12/1951"); such a word carries the value.
+    const offsets = wordOffsets(line);
     const valueOnLine = wordsInSpan(line, valueStart, nextFieldStart(text, valueStart)).filter(
-      (index) => !labelWords.has(index),
+      (index) => (offsets[index] as { end: number }).end > valueStart,
     );
     if (valueOnLine.length > 0) {
       matches.push({ category: label.category, lineIndex, wordIndices: valueOnLine, mechanism: "field_label" });
@@ -148,14 +149,13 @@ export function findSensitiveText(ocr: OcrResult): SensitiveTextMatch[] {
 export function sensitiveTextRegions(ocr: OcrResult): Region[] {
   return findSensitiveText(ocr).map((match, index) => {
     const line = ocr.lines[match.lineIndex] as OcrLine;
-    const boxes = match.wordIndices.map((wordIndex) => (line.words[wordIndex] as OcrLine["words"][number]).bounds);
-    const bounds = unionBoxes(boxes);
+    const words = match.wordIndices.map((wordIndex) => line.words[wordIndex] as OcrLine["words"][number]);
     return {
       id: `text-${index}`,
       kind: "sensitive",
       category: match.category,
-      polygon: boxToPolygon(bounds),
-      bounds,
+      polygon: wordsOutline(words),
+      bounds: unionBoxes(words.map((word) => word.bounds)),
       source: SENSITIVE_PATTERNS_VERSION,
     };
   });

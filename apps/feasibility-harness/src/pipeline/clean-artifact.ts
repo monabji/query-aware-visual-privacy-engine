@@ -3,6 +3,7 @@ import {
   detectFormat,
   readPngHeader,
   unexpectedPngChunks,
+  rasterizeMasks,
   verifyOpaqueMasks,
   type MaskPlan,
 } from "@qavpe/core";
@@ -27,7 +28,7 @@ export type ArtifactCheck = {
   readonly passed: boolean;
 };
 
-/** Draw source pixels onto a new opaque canvas and fill every planned box. */
+/** Draw source pixels onto a new opaque canvas and fill every planned mask pixel. */
 export function renderMasked(source: HTMLCanvasElement, plan: MaskPlan): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = source.width;
@@ -35,8 +36,14 @@ export function renderMasked(source: HTMLCanvasElement, plan: MaskPlan): HTMLCan
   const ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) throw new Error("2D context unavailable");
   ctx.drawImage(source, 0, 0);
-  ctx.fillStyle = `rgb(${MASK_COLOR.r}, ${MASK_COLOR.g}, ${MASK_COLOR.b})`;
-  for (const box of plan.boxes) ctx.fillRect(box.x, box.y, box.width, box.height);
+  // Write pixels directly so canvas anti-aliasing cannot leave partly masked edges.
+  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const raster = rasterizeMasks(plan);
+  for (let i = 0; i < raster.length; i += 1) {
+    if (raster[i] === 0) continue;
+    image.data.set([MASK_COLOR.r, MASK_COLOR.g, MASK_COLOR.b, 255], i * 4);
+  }
+  ctx.putImageData(image, 0, 0);
   return canvas;
 }
 
@@ -69,7 +76,7 @@ export async function checkArtifact(artifact: CleanArtifact, plan: MaskPlan): Pr
   const dimensionsMatch = header?.width === plan.imageSize.width && header.height === plan.imageSize.height;
   const unexpectedChunks = formatIsPng ? unexpectedPngChunks(artifact.bytes) : ["NOT_PNG"];
   const { pixels } = await decodeArtifact(artifact);
-  const failingMaskBoxes = verifyOpaqueMasks(pixels, plan.imageSize, plan.boxes).length;
+  const failingMaskBoxes = verifyOpaqueMasks(pixels, plan).length;
   let nonOpaquePixels = 0;
   for (let i = 3; i < pixels.length; i += 4) if (pixels[i] !== 255) nonOpaquePixels += 1;
   return {

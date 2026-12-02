@@ -1,6 +1,6 @@
 # Component benchmark
 
-Status: first measured run, 2026-12-02. Synthetic stress set only. These results compare components under controlled conditions. They are not product accuracy on real photographs and do not support a release or publication claim on their own.
+Status: baseline run 2026-12-02; rerun after three engineering fixes 2026-12-03. Synthetic stress set only. These results compare components under controlled conditions. They are not product accuracy on real photographs and do not support a release or publication claim on their own.
 
 ## Purpose
 
@@ -46,7 +46,7 @@ Each scene runs through 2 OCR engines × 3 detector sets on WASM in one browser 
   - `ner`: `Xenova/bert-base-NER`;
   - `patterns+ner`: both.
 
-Masks are planned exactly as in the app (`planMasks`, default text margin). PP-OCRv5 lines that it detects but cannot read are masked too, as in the app.
+Masks are planned exactly as in the app (`planMasks`, default text margin). PP-OCRv5 lines that it detects but cannot read are masked too, as in the app. Since `mask-plan@2`, a rotated text region is masked with a rectangle that follows the text, not with its axis-aligned bounding box. Scoring tests coverage against those mask shapes.
 
 `paddleocr-v5-handwriting/patterns+ner` is the configuration the web app ships.
 
@@ -71,7 +71,52 @@ Masks are planned exactly as in the app (`planMasks`, default text margin). PP-O
 
 Thresholds are provisional diagnostics, not release gates. Fields on one card share conditions, so the intervals understate uncertainty.
 
-## Results (run of 2026-12-02)
+## Results after fixes (run of 2026-12-03)
+
+Report: `research/results/2026-12-03-benchmark-wasm.json`, harness revision `74f6541`. Same seed, variants, scoring and browser as the baseline below. All models loaded, nothing was blocked, and there were no CSP violations or blocked requests. Re-counting outcomes from the 6,480 per-element records reproduces the page's summaries.
+
+### What changed
+
+| Gap in the baseline | Change | Cause found |
+| --- | --- | --- |
+| 13 fields unread at 60° | PP-OCRv5 adapter: estimate the dominant text angle from the first pass (length-weighted), and if it is 15–75°, read a straightened copy and map its lines back | The recognizer reads near-horizontal lines only, and the detector missed most lines at 60° |
+| 14 birth dates not detected | Field-label rule keeps a value joined to its label in one OCR word | PP-OCRv5 returns `DOB:17/12/1951` as one word. The rule dropped every word touching the label, so the value was lost. The baseline blamed degraded labels; that diagnosis was wrong |
+| 6 incomplete masks, 15% evidence damage | Masks follow rotated text (`mask-plan@2`), rendered and verified from one pixel raster | Axis-aligned boxes around tilted lines also covered neighbouring lines |
+
+### App pipeline before and after (`paddleocr-v5-handwriting/patterns+ner`, 504 private fields)
+
+| Measure | Baseline 2026-12-02 | After fixes 2026-12-03 |
+| --- | --- | --- |
+| **Recall [95% CI]** | 93.5% [90.9, 95.3] | **99.6% [98.6, 99.9]** |
+| Not read / not detected / mask incomplete | 13 / 14 / 6 | 0 / 0 / 2 |
+| Recall at 60° rotation | 46.4% | 96.4% |
+| Birth dates masked | 76.4% | 100% |
+| Answer evidence damaged | 15.3% | **0.7%** (1 of 144) |
+| Standalone benign text over-masked | 9.0% | 0.0% |
+| Field labels masked | 92.4% | 100% |
+| Private fields PP-OCRv5 can still read in the masked artifact | 3.2% [2.0, 5.1] | 0.0% [0.0, 0.8] |
+| Same, read by Tesseract | 1.6% | 0.0% [0.0, 0.8] |
+
+The two remaining misses are both unlabelled addresses whose mask covers 46% of the field: one at 60° rotation and one at low contrast. The one damaged answer field is an expiry date in a 9 px scene. Field labels are now always masked because whole-line masks hide them by design; the baseline missed some only because its masks were misplaced.
+
+### Other pipelines
+
+| Pipeline | Recall [95% CI] | Not read | Not detected | Mask incomplete | Evidence damaged |
+| --- | --- | --- | --- | --- | --- |
+| tesseract / patterns | 46.6% [42.3, 51.0] | 145 | 110 | 14 | 4.9% |
+| tesseract / ner | 20.0% [16.8, 23.8] | 144 | 207 | 52 | 1.4% |
+| tesseract / patterns+ner | 57.7% [53.4, 62.0] | 142 | 8 | 63 | 5.6% |
+| PP-OCRv5 / patterns | 71.4% [67.3, 75.2] | 0 | 143 | 1 | 0.7% |
+| PP-OCRv5 / ner | 42.5% [38.2, 46.8] | 1 | 287 | 2 | 0.0% |
+| **PP-OCRv5 / patterns+ner (app)** | **99.6% [98.6, 99.9]** | 0 | 0 | 2 | 0.7% |
+
+Tesseract results are unchanged: it has no polygons and no deskew pass. Its masked artifacts are now more readable to PP-OCRv5 (29.6% [25.7, 33.7], up from 26.0%), because the deskewed reader is stronger. Each detector alone still misses most of what the other catches: patterns miss unlabelled names and addresses, and NER misses structured values.
+
+### Speed
+
+PP-OCRv5 warm p50 was 1,492 ms (p95 2,658 ms), against 885 ms at baseline. Most of that difference is machine load: a single pass on unrotated scenes measured 0.9–3 s during this session, against about 0.9 s at baseline. The straightened pass runs only when the detected text angle is 15–75°. On the 30° and 60° scenes it roughly doubled or tripled OCR time. Tesseract (223 ms) and NER (265 ms) were close to baseline. Compare timings only within one run.
+
+## Baseline (run of 2026-12-02)
 
 Report: `research/results/2026-12-02-benchmark-wasm.json`, harness revision `aea4d59`. Environment: Chromium 156 on Windows 11, Intel Gen-12LP, 12 logical cores, WASM. All three models loaded, and nothing was blocked. There were no CSP violations and no blocked requests. Recomputing the summaries from the 6,480 per-element records reproduces the page's summaries exactly.
 
@@ -131,6 +176,8 @@ Unlabelled fields: PP-OCRv5 reaches 38.0% with patterns alone and 95.4% with bot
 
 ## Findings
 
+The baseline findings are kept as recorded, with corrections marked. After the fixes, the app pipeline masks 99.6% of synthetic private fields with almost no damage to answer evidence (see above).
+
 1. **PP-OCRv5 is the better OCR engine for this task. Keep it.**
    - It misread 13 fields against Tesseract's 142.
    - It holds up under rotation up to 30°, 1.6 px blur and 9 px text, where Tesseract collapses (0% at 15–60° rotation, 21% at 1.6 px blur).
@@ -145,7 +192,7 @@ Unlabelled fields: PP-OCRv5 reaches 38.0% with patterns alone and 95.4% with bot
    | Cause | Fields | Detail | Fix |
    | --- | --- | --- | --- |
    | **Steep rotation (60°)** | 13 not read | Every OCR miss is at 60°, where recall falls to 46% | OCR orientation handling |
-   | **Birth dates under degradation** | 14 not detected | Blur, JPEG and some rotations corrupt the `DOB:` label | A label-independent date-of-birth rule, or a learned detector |
+   | **Birth dates** | 14 not detected | *Corrected 2026-12-03:* the value was dropped when OCR joined it to the `DOB:` label in one word | Fixed in the field-label rule |
    | **Rotated geometry** | 6 incomplete masks | 5 of the 6 are on rotated text | Rotated masks |
 
 5. **Over-redaction comes from geometry, not detection.**
@@ -155,13 +202,13 @@ Unlabelled fields: PP-OCRv5 reaches 38.0% with patterns alone and 95.4% with bot
 
 ## Pretrained models or our own?
 
-On this evidence, the available pretrained models are adequate building blocks. The largest remaining gaps can be fixed with engineering, without training, and should be fixed first:
+On this evidence, the available pretrained models are adequate building blocks. The three largest gaps were engineering problems, and fixing them without training raised synthetic recall from 93.5% to 99.6%:
 
-| Gap | Proposed change | Training needed |
-| --- | --- | --- |
-| 60° rotation not read | Detect text orientation (PP-OCR's orientation classifier, or try 0/90/180/270° and keep the best read) | No |
-| Rotated masks spill onto neighbouring lines | Mask the OCR line polygon instead of its axis-aligned box | No |
-| Birth date missed when `DOB:` is misread | Add a birth-date value rule tolerant to OCR errors; measure the false positives on expiry and lot dates | No |
+| Gap | Change | Training needed | Status |
+| --- | --- | --- | --- |
+| 60° rotation not read | Straightened second OCR pass when detected text is 15–75° | No | Done 2026-12-03 |
+| Rotated masks spill onto neighbouring lines | Mask the OCR line polygon instead of its axis-aligned box | No | Done 2026-12-03 |
+| Birth date missed | Keep values joined to their label in one OCR word | No | Done 2026-12-03 |
 | Tesseract word-level address masks leave numbers and postcodes visible | Not needed while PP-OCRv5 whole-line masking is used. If word-level masking returns, expand NER spans to the full address line | No |
 
 Training becomes the right move only when real-photo evaluation shows a gap these fixes can't close. The likely first candidate is a PII-specific token classifier to replace `bert-base-NER`. The current model was trained on news text with only person, location, organisation and miscellaneous labels: on its own it finds 4–8% of birth dates, phone numbers, email addresses and identifiers. Training would need:
@@ -178,6 +225,8 @@ Training becomes the right move only when real-photo evaluation shows a gap thes
 - One desktop browser on WASM; no WebGPU or phone measurements.
 - Fields within a card are correlated, so the Wilson intervals are optimistic. Report scene-level bootstrap intervals before any publication.
 - OCR read attribution uses fuzzy matching at 0.8 similarity, so a field read with several errors counts as "not read".
+- The near-ceiling result after the fixes means this stress set no longer separates good pipelines well. It was also used to find the fixes, so it is not a held-out test. Harder conditions (combined degradations, mixed orientations on one image, upside-down text, real photographs) are needed next.
+- The straightened pass assumes one dominant text angle per image. Text rotated beyond 75°, including upside-down text, is not straightened.
 
 ## Reproduce
 
