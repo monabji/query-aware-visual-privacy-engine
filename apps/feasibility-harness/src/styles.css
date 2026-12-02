@@ -87,3 +87,31 @@ figcaption {
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+table {
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 6px;
+}
+
+th,
+td {
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+thead th {
+  background: var(--panel);
+}

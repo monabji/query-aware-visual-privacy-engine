@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      Same egress boundary as the harness. 'unsafe-eval' is added only because
+      PaddleOCR.js evaluates generated code at start-up (see docs/HANDWRITING.md).
+      This page processes generated synthetic scenes only; it has no file input.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://*.huggingface.co; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Component Benchmark</title>
+  </head>
+  <body>
+    <header class="banner">
+      <h1>Component benchmark</h1>
+      <p>
+        Compares local OCR engines and sensitive-text detectors on a seeded <strong>synthetic stress set</strong> whose values are
+        fabricated. Each condition changes one factor (rotation, text size, contrast, blur, JPEG quality) from a base label card.
+        Results attribute every missed private field to the stage that failed. Reports contain ids and counts, never text.
+      </p>
+    </header>
+
+    <main>
+      <section aria-labelledby="load-heading">
+        <h2 id="load-heading">1. Load models</h2>
+        <div class="row">
+          <button id="load" type="button">Load Tesseract, PP-OCRv5 and BERT NER (WASM)</button>
+        </div>
+        <p id="load-status" class="muted" aria-live="polite"></p>
+      </section>
+
+      <section aria-labelledby="run-heading">
+        <h2 id="run-heading">2. Run the stress set</h2>
+        <div class="row">
+          <label>Seed <input id="seed" type="number" step="1" /></label>
+          <label>Variants per condition <input id="variants" type="number" min="1" max="20" value="4" /></label>
+          <label><input id="residual" type="checkbox" checked /> Residual read check (slower)</label>
+          <button id="run" type="button" disabled>Run benchmark</button>
+          <button id="cancel" type="button" disabled>Cancel</button>
+        </div>
+        <p id="run-status" class="muted" aria-live="polite"></p>
+        <div id="current" class="scenes"></div>
+      </section>
+
+      <section aria-labelledby="results-heading">
+        <h2 id="results-heading">3. Results</h2>
+        <div id="results"></div>
+        <div class="row">
+          <button id="download" type="button" disabled>Download report JSON</button>
+        </div>
+        <pre id="log" class="log" aria-live="polite"></pre>
+      </section>
+    </main>
+    <script type="module" src="/src/benchmark/main.ts"></script>
+  </body>
+</html>

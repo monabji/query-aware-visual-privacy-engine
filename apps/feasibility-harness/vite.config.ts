@@ -6,6 +6,6 @@ const page = (name: string) => fileURLToPath(new URL(name, import.meta.url));
 
 export default defineConfig(
   mergeConfig(sharedConfig, {
-    build: { rolldownOptions: { input: { harness: page("index.html") } } },
+    build: { rolldownOptions: { input: { harness: page("index.html"), benchmark: page("benchmark.html") } } },
   }),
 );
