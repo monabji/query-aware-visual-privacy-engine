@@ -6,7 +6,7 @@ import { StageError } from "../../feasibility-harness/src/adapters/types.js";
 import { installEgressGuard } from "../../feasibility-harness/src/measure/network-audit.js";
 import { decodeImageFile, InputError } from "../../feasibility-harness/src/pipeline/image-input.js";
 import { checkArtifact, encodePng, renderMasked } from "../../feasibility-harness/src/pipeline/clean-artifact.js";
-import { HandwritingOcrAdapter } from "./handwriting-ocr.js";
+import { PaddleOcrAdapter } from "../../feasibility-harness/src/adapters/ocr-paddle.js";
 
 // Only model assets may leave the browser. There is no image submission path.
 installEgressGuard();
@@ -33,7 +33,7 @@ const ui = {
   summary: element<HTMLParagraphElement>("summary"),
 };
 
-type Models = { ocr: HandwritingOcrAdapter; ner: BertNerAdapter; faces: MediaPipeFaceAdapter };
+type Models = { ocr: PaddleOcrAdapter; ner: BertNerAdapter; faces: MediaPipeFaceAdapter };
 let models: Models | null = null;
 let generation = 0;
 let busy = false;
@@ -156,7 +156,7 @@ ui.load.addEventListener("click", async () => {
   const current = ++generation;
   busy = true;
   refreshControls();
-  const loading: Models = { ocr: new HandwritingOcrAdapter(), ner: new BertNerAdapter(), faces: new MediaPipeFaceAdapter() };
+  const loading: Models = { ocr: new PaddleOcrAdapter(), ner: new BertNerAdapter(), faces: new MediaPipeFaceAdapter() };
   try {
     ui.modelStatus.textContent = "Loading local text reader…";
     await loading.ocr.load("wasm");

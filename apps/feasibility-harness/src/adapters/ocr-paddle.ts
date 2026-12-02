@@ -1,11 +1,11 @@
 import { polygonBounds, type OcrLine, type OcrResult, type Region } from "@qavpe/core";
 import { PaddleOCR } from "@paddleocr/paddleocr-js";
-import { StageError, timed, type AdapterInfo, type Backend, type LoadReport, type LocalAdapter } from "../../feasibility-harness/src/adapters/types.js";
+import { StageError, timed, type AdapterInfo, type Backend, type LoadReport, type LocalAdapter } from "./types.js";
 
-const DET_URL = "/models/PP-OCRv5_mobile_det_onnx_infer.tar";
-const REC_URL = "/models/PP-OCRv5_mobile_rec_onnx_infer.tar";
+const DET_ARCHIVE = "PP-OCRv5_mobile_det_onnx_infer.tar";
+const REC_ARCHIVE = "PP-OCRv5_mobile_rec_onnx_infer.tar";
 
-export const HANDWRITING_OCR_INFO: AdapterInfo = {
+export const PADDLE_OCR_INFO: AdapterInfo = {
   stage: "ocr",
   id: "paddleocr-v5-handwriting",
   model: "PP-OCRv5 mobile detection and recognition",
@@ -15,11 +15,17 @@ export const HANDWRITING_OCR_INFO: AdapterInfo = {
   assetHosts: [],
 };
 
-/** Local line-level OCR. A private hit masks its entire detected line. */
-export class HandwritingOcrAdapter implements LocalAdapter<HTMLCanvasElement, OcrResult> {
-  readonly info = HANDWRITING_OCR_INFO;
+/**
+ * Local line-level OCR for printed and handwritten text. A private hit masks
+ * its entire detected line. Model archives are served from this origin under
+ * `modelBaseUrl` (the web app serves them from `/models/`).
+ */
+export class PaddleOcrAdapter implements LocalAdapter<HTMLCanvasElement, OcrResult> {
+  readonly info = PADDLE_OCR_INFO;
   private pipeline: Awaited<ReturnType<typeof PaddleOCR.create>> | null = null;
   unreadRegions: Region[] = [];
+
+  constructor(private readonly modelBaseUrl = "/models/") {}
 
   async load(_preferred: Backend): Promise<LoadReport> {
     const { ms } = await timed(async () => {
@@ -29,8 +35,8 @@ export class HandwritingOcrAdapter implements LocalAdapter<HTMLCanvasElement, Oc
           ocrVersion: "PP-OCRv5",
           textDetectionModelName: "PP-OCRv5_mobile_det",
           textRecognitionModelName: "PP-OCRv5_mobile_rec",
-          textDetectionModelAsset: { url: DET_URL },
-          textRecognitionModelAsset: { url: REC_URL },
+          textDetectionModelAsset: { url: this.modelBaseUrl + DET_ARCHIVE },
+          textRecognitionModelAsset: { url: this.modelBaseUrl + REC_ARCHIVE },
           ortOptions: { backend: "wasm", wasmPaths: "/vendor/paddle-onnxruntime-web/", numThreads: 2, simd: true },
         });
       } catch (cause) {
