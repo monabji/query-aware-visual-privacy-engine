@@ -3,6 +3,7 @@ export * from "./geometry.js";
 export * from "./measure/stats.js";
 export * from "./query/intent.js";
 export * from "./query/question-review.js";
+export * from "./query/minimize.js";
 export * from "./query/policy.js";
 export * from "./query/text-anchor-grounding.js";
 export * from "./sanitize/image-container.js";
