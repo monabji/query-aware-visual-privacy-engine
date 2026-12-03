@@ -1,5 +1,20 @@
 import "./styles.css";
-import { boxShape, mergePlans, planMasks, sensitiveTextRegions, type Box, type MaskPlan, type Region } from "@qavpe/core";
+import {
+  boxShape,
+  groundTextField,
+  mergePlans,
+  minimizeToEvidence,
+  parseQueryIntent,
+  planMasks,
+  resolveQueryPolicy,
+  reviewQuestion,
+  sensitiveTextRegions,
+  type Box,
+  type MaskPlan,
+  type OcrResult,
+  type Region,
+  type Size,
+} from "@qavpe/core";
 import { BertNerAdapter } from "../../feasibility-harness/src/adapters/ner-transformers.js";
 import { MediaPipeFaceAdapter } from "../../feasibility-harness/src/adapters/face-mediapipe.js";
 import { StageError } from "../../feasibility-harness/src/adapters/types.js";
@@ -31,12 +46,18 @@ const ui = {
   download: element<HTMLAnchorElement>("download"),
   undo: element<HTMLButtonElement>("undo-mask"),
   summary: element<HTMLParagraphElement>("summary"),
+  question: element<HTMLTextAreaElement>("question"),
+  minimize: element<HTMLInputElement>("minimize"),
+  queryReview: element<HTMLParagraphElement>("query-review"),
+  outgoing: element<HTMLDivElement>("outgoing"),
+  outgoingQuestion: element<HTMLParagraphElement>("outgoing-question"),
 };
 
 type Models = { ocr: PaddleOcrAdapter; ner: BertNerAdapter; faces: MediaPipeFaceAdapter };
 let models: Models | null = null;
 let generation = 0;
 let busy = false;
+let analyzing = false;
 let previewUrl: string | null = null;
 let sourceCanvas: HTMLCanvasElement | null = null;
 let autoPlan: MaskPlan | null = null;
@@ -44,6 +65,68 @@ let autoCategories: string[] = [];
 let unreadCount = 0;
 let manualBoxes: Box[] = [];
 let dragStart: { x: number; y: number } | null = null;
+
+/** Query review for the current artifact. Notes name categories and fields, never OCR text. */
+type QueryReview = { question: string; notes: string[]; evidence: Region[] };
+let queryReview: QueryReview | null = null;
+
+const FIELD_LABELS: Record<string, string> = {
+  expiry_date: "expiry date",
+  manufacture_date: "manufacture date",
+  batch_number: "batch or lot number",
+  strength: "strength",
+};
+const readable = (category: string) => FIELD_LABELS[category] ?? category.replaceAll("_", " ");
+
+/**
+ * Review the question locally and, when its answer evidence is found, plan
+ * masks for the text it does not need. Private masks are never removed.
+ */
+function reviewQuery(question: string, ocr: OcrResult, size: Size, minimize: boolean): { review: QueryReview; extraPlan: MaskPlan | null } {
+  const notes: string[] = [];
+  const found = reviewQuestion(question).categories;
+  if (found.length > 0) {
+    notes.push(`Your question appears to contain: ${found.map(readable).join(", ")}. It would be sent as written, so consider removing it.`);
+  }
+  const intent = parseQueryIntent(question);
+  if (intent.task === "unsupported") {
+    notes.push(intent.reasonCode === "MULTIPLE_TARGETS"
+      ? "The question asks for more than one supported field, so answer evidence was not checked. Only private details were hidden."
+      : "This question type is not supported yet, so answer evidence was not checked. Only private details were hidden.");
+    return { review: { question, notes, evidence: [] }, extraPlan: null };
+  }
+  const label = readable(intent.target);
+  const evidence = groundTextField(ocr, intent.target);
+  if (evidence.length === 0) {
+    notes.push(`No ${label} was found in the text, so only private details were hidden. Check that the answer is visible.`);
+    return { review: { question, notes, evidence }, extraPlan: null };
+  }
+  if (!minimize) {
+    notes.push(`Found text for the ${label}. Other text that is not private stays visible.`);
+    return { review: { question, notes, evidence }, extraPlan: null };
+  }
+  const result = minimizeToEvidence(ocr, evidence, size);
+  notes.push(`Kept ${result.evidenceLines} ${result.evidenceLines === 1 ? "line" : "lines"} with the ${label} visible and hid ${result.plan.shapes.length} other text ${result.plan.shapes.length === 1 ? "line" : "lines"}.`);
+  return { review: { question, notes, evidence }, extraPlan: result.plan };
+}
+
+function showQueryReview(plan: MaskPlan): void {
+  if (!queryReview) {
+    ui.queryReview.hidden = true;
+    ui.outgoing.hidden = true;
+    return;
+  }
+  const notes = [...queryReview.notes];
+  const conflicts = queryReview.evidence.length > 0 ? resolveQueryPolicy(queryReview.evidence, plan).conflicts : [];
+  if (conflicts.length > 0) {
+    notes.push("Part of the answer area is covered by a mask. Private masks stay in place; try a closer crop or check the answer is still readable.");
+  }
+  ui.queryReview.textContent = notes.join(" ");
+  ui.queryReview.classList.toggle("conflict", conflicts.length > 0);
+  ui.queryReview.hidden = false;
+  ui.outgoingQuestion.textContent = queryReview.question;
+  ui.outgoing.hidden = false;
+}
 
 function clearArtifact(): void {
   if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -53,6 +136,8 @@ function clearArtifact(): void {
   ui.download.removeAttribute("href");
   ui.previewSection.hidden = true;
   ui.summary.textContent = "";
+  ui.queryReview.hidden = true;
+  ui.outgoing.hidden = true;
   ui.overlay.getContext("2d")?.clearRect(0, 0, ui.overlay.width, ui.overlay.height);
 }
 
@@ -65,6 +150,7 @@ function clearWork(): void {
   unreadCount = 0;
   manualBoxes = [];
   dragStart = null;
+  queryReview = null;
   ui.overlay.width = ui.overlay.height = 0;
 }
 
@@ -76,6 +162,7 @@ function refreshControls(): void {
 
 function invalidate(message: string): void {
   if (models) generation += 1;
+  analyzing = false;
   clearWork();
   ui.status.textContent = message;
   refreshControls();
@@ -135,11 +222,18 @@ async function renderCurrent(current: number): Promise<void> {
   ui.overlay.width = artifact.width;
   ui.overlay.height = artifact.height;
   ui.previewSection.hidden = false;
+  showQueryReview(plan);
   ui.summary.textContent = `${plan.boxes.length} masks applied. Detected: ${autoCategories.join(", ") || "none"}.${unreadCount ? " Unread text was masked." : ""}${manualBoxes.length ? ` ${manualBoxes.length} added by you.` : ""}`;
   ui.status.textContent = "Redacted image ready. Review every part before downloading.";
 }
 
 ui.file.addEventListener("change", () => invalidate(""));
+// The reviewed image and question form one request; changing either discards it.
+const questionChanged = () => {
+  if (sourceCanvas || analyzing) invalidate("The question changed. Select Redact private info again to update the image and review.");
+};
+ui.question.addEventListener("input", questionChanged);
+ui.minimize.addEventListener("change", questionChanged);
 ui.cancel.addEventListener("click", () => {
   generation += 1;
   busy = false;
@@ -191,6 +285,7 @@ ui.analyze.addEventListener("click", async () => {
   const isStale = () => current !== generation || active !== models;
   clearWork();
   busy = true;
+  analyzing = true;
   refreshControls();
   let source: HTMLCanvasElement | null = null;
   try {
@@ -212,7 +307,10 @@ ui.analyze.addEventListener("click", async () => {
     const size = { width: source.width, height: source.height };
     const textPlan = planMasks(sensitive.filter((region) => region.category !== "face"), size);
     const facePlan = planMasks(faces, size, { pixels: 4, fractionOfShortSide: 0.25 });
-    autoPlan = mergePlans(textPlan, facePlan);
+    const question = ui.question.value.trim();
+    const query = question ? reviewQuery(question, ocr, size, ui.minimize.checked) : null;
+    queryReview = query?.review ?? null;
+    autoPlan = query?.extraPlan ? mergePlans(textPlan, facePlan, query.extraPlan) : mergePlans(textPlan, facePlan);
     autoCategories = [...new Set(sensitive.map((region) => region.category))].sort();
     unreadCount = unread.length;
     sourceCanvas = source;
@@ -226,6 +324,7 @@ ui.analyze.addEventListener("click", async () => {
     }
   } finally {
     if (source) source.width = source.height = 0;
+    if (current === generation) analyzing = false;
     if (active === models) busy = false;
     refreshControls();
   }
