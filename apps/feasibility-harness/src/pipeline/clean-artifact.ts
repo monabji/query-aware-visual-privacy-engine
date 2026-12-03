@@ -3,7 +3,9 @@ import {
   detectFormat,
   readPngHeader,
   unexpectedPngChunks,
+  inpaintMasked,
   rasterizeMasks,
+  verifyInpaintedMasks,
   verifyOpaqueMasks,
   type MaskPlan,
 } from "@qavpe/core";
@@ -12,6 +14,9 @@ import {
  * Opaque masking and clean encoding on a fresh raster, followed by checks on
  * the re-decoded bytes — the same bytes a preview would show.
  */
+
+/** "opaque" (default) fills masks with solid black; "smooth" is the experimental fill (D22). */
+export type MaskFill = "opaque" | "smooth";
 
 export type CleanArtifact = {
   readonly bytes: Uint8Array<ArrayBuffer>;
@@ -29,7 +34,7 @@ export type ArtifactCheck = {
 };
 
 /** Draw source pixels onto a new opaque canvas and fill every planned mask pixel. */
-export function renderMasked(source: HTMLCanvasElement, plan: MaskPlan): HTMLCanvasElement {
+export function renderMasked(source: HTMLCanvasElement, plan: MaskPlan, fill: MaskFill = "opaque"): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = source.width;
   canvas.height = source.height;
@@ -43,6 +48,8 @@ export function renderMasked(source: HTMLCanvasElement, plan: MaskPlan): HTMLCan
     if (raster[i] === 0) continue;
     image.data.set([MASK_COLOR.r, MASK_COLOR.g, MASK_COLOR.b, 255], i * 4);
   }
+  // The smooth fill reads only unmasked pixels; masked ones are already black.
+  if (fill === "smooth") inpaintMasked(image.data, plan.imageSize, raster);
   ctx.putImageData(image, 0, 0);
   return canvas;
 }
@@ -70,13 +77,16 @@ export async function decodeArtifact(artifact: CleanArtifact): Promise<{ canvas:
   return { canvas, pixels: ctx.getImageData(0, 0, canvas.width, canvas.height).data };
 }
 
-export async function checkArtifact(artifact: CleanArtifact, plan: MaskPlan): Promise<ArtifactCheck> {
+export async function checkArtifact(artifact: CleanArtifact, plan: MaskPlan, fill: MaskFill = "opaque"): Promise<ArtifactCheck> {
   const formatIsPng = detectFormat(artifact.bytes) === "png";
   const header = formatIsPng ? readPngHeader(artifact.bytes) : null;
   const dimensionsMatch = header?.width === plan.imageSize.width && header.height === plan.imageSize.height;
   const unexpectedChunks = formatIsPng ? unexpectedPngChunks(artifact.bytes) : ["NOT_PNG"];
   const { pixels } = await decodeArtifact(artifact);
-  const failingMaskBoxes = verifyOpaqueMasks(pixels, plan).length;
+  // Smooth fills are checked by recomputing them from the visible pixels.
+  const failingMaskBoxes = fill === "smooth"
+    ? verifyInpaintedMasks(pixels, plan.imageSize, rasterizeMasks(plan))
+    : verifyOpaqueMasks(pixels, plan).length;
   let nonOpaquePixels = 0;
   for (let i = 3; i < pixels.length; i += 4) if (pixels[i] !== 255) nonOpaquePixels += 1;
   return {
