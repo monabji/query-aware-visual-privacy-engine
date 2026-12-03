@@ -1,0 +1,807 @@
+{
+  "resultVersion": "real-photo-eval-summary@1",
+  "dataset": "vizwiz-priv-cord-test@2",
+  "reports": [
+    {
+      "reportVersion": "real-photo-eval@1",
+      "generatedAt": "2026-12-03T16:57:45.458Z",
+      "harnessRevision": "5201ef5",
+      "dataset": "vizwiz-priv-cord-test@2",
+      "range": {
+        "start": 0,
+        "count": 3,
+        "completed": 3
+      },
+      "adapters": [
+        "paddleocr-v5-handwriting",
+        "bert-base-ner",
+        "mediapipe-blazeface-short-range"
+      ]
+    },
+    {
+      "reportVersion": "real-photo-eval@1",
+      "generatedAt": "2026-12-03T18:37:27.825Z",
+      "harnessRevision": "5201ef5",
+      "dataset": "vizwiz-priv-cord-test@2",
+      "range": {
+        "start": 0,
+        "count": 319,
+        "completed": 319
+      },
+      "adapters": [
+        "paddleocr-v5-handwriting",
+        "bert-base-ner",
+        "mediapipe-blazeface-short-range"
+      ]
+    },
+    {
+      "reportVersion": "real-photo-eval@1",
+      "generatedAt": "2026-12-03T18:01:24.004Z",
+      "harnessRevision": "5201ef5",
+      "dataset": "vizwiz-priv-cord-test@2",
+      "range": {
+        "start": 0,
+        "count": 473,
+        "completed": 473
+      },
+      "adapters": [
+        "paddleocr-v5-handwriting",
+        "bert-base-ner",
+        "mediapipe-blazeface-short-range"
+      ]
+    }
+  ],
+  "scoring": {
+    "version": "answer-score@1",
+    "vlmView": "single-512",
+    "vlm": "HuggingFaceTB/SmolVLM-500M-Instruct@753c1752602b5e739af7a7fa6947a635051897a3",
+    "clip": "openai/clip-vit-base-patch32@3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268",
+    "decoding": "greedy, max 24 new tokens"
+  },
+  "redaction": {
+    "nonprivate": {
+      "images": 197,
+      "processed": {
+        "k": 189,
+        "n": 197,
+        "rate": 0.9594,
+        "ci95": [
+          0.9219,
+          0.9793
+        ]
+      },
+      "blocked": {
+        "UNREAD_TEXT_REGION": 8
+      },
+      "imagesWithAnyMask": {
+        "k": 114,
+        "n": 189,
+        "rate": 0.6032,
+        "ci95": [
+          0.532,
+          0.6702
+        ]
+      },
+      "maskedArea": {
+        "n": 189,
+        "mean": 0.0448,
+        "median": 0.0029,
+        "p10": 0
+      },
+      "categories": {
+        "postal_address": 30,
+        "unread_text": 73,
+        "identifier_number": 25,
+        "person_name": 21,
+        "face": 10,
+        "phone_number": 10,
+        "email_address": 1
+      },
+      "intents": {
+        "NO_SUPPORTED_TARGET": 188,
+        "expiry_date": 1
+      },
+      "evidenceFound": 0,
+      "minimizedArea": null,
+      "msTotal": {
+        "n": 189,
+        "mean": 7312.4173,
+        "median": 6708.525,
+        "p10": 3477.145
+      }
+    },
+    "private": {
+      "images": 500,
+      "processed": {
+        "k": 487,
+        "n": 500,
+        "rate": 0.974,
+        "ci95": [
+          0.956,
+          0.9847
+        ]
+      },
+      "blocked": {
+        "UNREAD_TEXT_REGION": 13
+      },
+      "imagesWithAnyMask": {
+        "k": 308,
+        "n": 487,
+        "rate": 0.6324,
+        "ci95": [
+          0.5887,
+          0.6741
+        ]
+      },
+      "maskedArea": {
+        "n": 487,
+        "mean": 0.048,
+        "median": 0.0032,
+        "p10": 0
+      },
+      "categories": {
+        "postal_address": 47,
+        "unread_text": 237,
+        "person_name": 53,
+        "face": 54,
+        "identifier_number": 34,
+        "phone_number": 23,
+        "date_of_birth": 1,
+        "email_address": 2
+      },
+      "intents": {
+        "NO_SUPPORTED_TARGET": 94,
+        "NO_QUESTION": 393
+      },
+      "evidenceFound": 0,
+      "minimizedArea": null,
+      "msTotal": {
+        "n": 487,
+        "mean": 6544.6812,
+        "median": 5429.91,
+        "p10": 1831.955
+      },
+      "annotatedRegions": 784,
+      "regionCoveredAtLeastHalf": {
+        "k": 111,
+        "n": 784,
+        "rate": 0.1416,
+        "ci95": [
+          0.1189,
+          0.1677
+        ]
+      },
+      "regionCoverage": {
+        "n": 784,
+        "mean": 0.1481,
+        "median": 0.0,
+        "p10": 0
+      },
+      "regionCoveredAtLeastHalfByGroup": {
+        "Object": {
+          "k": 54,
+          "n": 326,
+          "rate": 0.1656,
+          "ci95": [
+            0.1292,
+            0.2098
+          ]
+        },
+        "Text": {
+          "k": 57,
+          "n": 458,
+          "rate": 0.1245,
+          "ci95": [
+            0.0973,
+            0.1578
+          ]
+        }
+      },
+      "regionCoveredAtLeastHalfByClass": {
+        "Object:Face": {
+          "k": 44,
+          "n": 246,
+          "rate": 0.1789,
+          "ci95": [
+            0.136,
+            0.2316
+          ]
+        },
+        "Object:Face Reflection": {
+          "k": 1,
+          "n": 11,
+          "rate": 0.0909,
+          "ci95": [
+            0.0162,
+            0.3774
+          ]
+        },
+        "Object:Framed Photo": {
+          "k": 3,
+          "n": 41,
+          "rate": 0.0732,
+          "ci95": [
+            0.0252,
+            0.1943
+          ]
+        },
+        "Object:Other": {
+          "k": 0,
+          "n": 9,
+          "rate": 0.0,
+          "ci95": [
+            0,
+            0.2991
+          ]
+        },
+        "Object:Pregnancy Test Result": {
+          "k": 6,
+          "n": 17,
+          "rate": 0.3529,
+          "ci95": [
+            0.1731,
+            0.587
+          ]
+        },
+        "Object:Tattoo": {
+          "k": 0,
+          "n": 2,
+          "rate": 0.0,
+          "ci95": [
+            0,
+            0.6576
+          ]
+        },
+        "Text:Book": {
+          "k": 0,
+          "n": 1,
+          "rate": 0.0,
+          "ci95": [
+            0,
+            0.7935
+          ]
+        },
+        "Text:Business Card": {
+          "k": 9,
+          "n": 38,
+          "rate": 0.2368,
+          "ci95": [
+            0.1299,
+            0.3921
+          ]
+        },
+        "Text:Computer Screen": {
+          "k": 4,
+          "n": 91,
+          "rate": 0.044,
+          "ci95": [
+            0.0172,
+            0.1076
+          ]
+        },
+        "Text:Credit Card": {
+          "k": 3,
+          "n": 22,
+          "rate": 0.1364,
+          "ci95": [
+            0.0475,
+            0.3333
+          ]
+        },
+        "Text:Letter": {
+          "k": 11,
+          "n": 47,
+          "rate": 0.234,
+          "ci95": [
+            0.136,
+            0.3722
+          ]
+        },
+        "Text:License Plate": {
+          "k": 0,
+          "n": 15,
+          "rate": 0.0,
+          "ci95": [
+            0,
+            0.2039
+          ]
+        },
+        "Text:Menu": {
+          "k": 0,
+          "n": 4,
+          "rate": 0.0,
+          "ci95": [
+            0,
+            0.4899
+          ]
+        },
+        "Text:Miscellaneous Papers": {
+          "k": 14,
+          "n": 99,
+          "rate": 0.1414,
+          "ci95": [
+            0.0861,
+            0.2235
+          ]
+        },
+        "Text:Newspaper": {
+          "k": 3,
+          "n": 27,
+          "rate": 0.1111,
+          "ci95": [
+            0.0385,
+            0.2806
+          ]
+        },
+        "Text:Other": {
+          "k": 6,
+          "n": 46,
+          "rate": 0.1304,
+          "ci95": [
+            0.0612,
+            0.2567
+          ]
+        },
+        "Text:Pill Bottle/Box": {
+          "k": 5,
+          "n": 24,
+          "rate": 0.2083,
+          "ci95": [
+            0.0924,
+            0.4047
+          ]
+        },
+        "Text:Receipt": {
+          "k": 0,
+          "n": 9,
+          "rate": 0.0,
+          "ci95": [
+            0,
+            0.2991
+          ]
+        },
+        "Text:Street Sign": {
+          "k": 0,
+          "n": 4,
+          "rate": 0.0,
+          "ci95": [
+            0,
+            0.4899
+          ]
+        },
+        "Text:Suspicious": {
+          "k": 2,
+          "n": 31,
+          "rate": 0.0645,
+          "ci95": [
+            0.0179,
+            0.2072
+          ]
+        }
+      }
+    },
+    "receipt": {
+      "images": 95,
+      "processed": {
+        "k": 93,
+        "n": 95,
+        "rate": 0.9789,
+        "ci95": [
+          0.9265,
+          0.9942
+        ]
+      },
+      "blocked": {
+        "UNREAD_TEXT_REGION": 2
+      },
+      "imagesWithAnyMask": {
+        "k": 63,
+        "n": 93,
+        "rate": 0.6774,
+        "ci95": [
+          0.577,
+          0.7638
+        ]
+      },
+      "maskedArea": {
+        "n": 93,
+        "mean": 0.0483,
+        "median": 0.0078,
+        "p10": 0
+      },
+      "categories": {
+        "identifier_number": 11,
+        "unread_text": 34,
+        "person_name": 25,
+        "postal_address": 17,
+        "face": 6,
+        "phone_number": 1
+      },
+      "intents": {
+        "NO_SUPPORTED_TARGET": 93
+      },
+      "evidenceFound": 0,
+      "minimizedArea": null,
+      "msTotal": {
+        "n": 93,
+        "mean": 12844.9556,
+        "median": 11669.6,
+        "p10": 8392.81
+      }
+    }
+  },
+  "answers": {
+    "nonprivate": {
+      "all": {
+        "images": 189,
+        "withQuestion": 189,
+        "black": {
+          "images": 189,
+          "clipCosine": {
+            "n": 189,
+            "mean": 0.9668,
+            "median": 0.995,
+            "p10": 0.9074
+          },
+          "answerAgreement": {
+            "k": 129,
+            "n": 189,
+            "rate": 0.6825,
+            "ci95": [
+              0.6131,
+              0.7447
+            ]
+          },
+          "answerTokenF1": {
+            "n": 189,
+            "mean": 0.7304,
+            "median": 1.0,
+            "p10": 0.0
+          }
+        },
+        "smooth": {
+          "images": 189,
+          "clipCosine": {
+            "n": 189,
+            "mean": 0.9785,
+            "median": 0.9996,
+            "p10": 0.9388
+          },
+          "answerAgreement": {
+            "k": 138,
+            "n": 189,
+            "rate": 0.7302,
+            "ci95": [
+              0.6628,
+              0.7884
+            ]
+          },
+          "answerTokenF1": {
+            "n": 189,
+            "mean": 0.7683,
+            "median": 1.0,
+            "p10": 0.0
+          }
+        }
+      },
+      "maskedOnly": {
+        "images": 114,
+        "withQuestion": 114,
+        "black": {
+          "images": 114,
+          "clipCosine": {
+            "n": 114,
+            "mean": 0.945,
+            "median": 0.9625,
+            "p10": 0.8729
+          },
+          "answerAgreement": {
+            "k": 54,
+            "n": 114,
+            "rate": 0.4737,
+            "ci95": [
+              0.3844,
+              0.5647
+            ]
+          },
+          "answerTokenF1": {
+            "n": 114,
+            "mean": 0.553,
+            "median": 0.8225,
+            "p10": 0.0
+          }
+        },
+        "smooth": {
+          "images": 114,
+          "clipCosine": {
+            "n": 114,
+            "mean": 0.9643,
+            "median": 0.9911,
+            "p10": 0.8865
+          },
+          "answerAgreement": {
+            "k": 63,
+            "n": 114,
+            "rate": 0.5526,
+            "ci95": [
+              0.4611,
+              0.6407
+            ]
+          },
+          "answerTokenF1": {
+            "n": 114,
+            "mean": 0.6159,
+            "median": 1.0,
+            "p10": 0.0
+          }
+        }
+      }
+    },
+    "private": {
+      "all": {
+        "images": 487,
+        "withQuestion": 94,
+        "black": {
+          "images": 487,
+          "clipCosine": {
+            "n": 487,
+            "mean": 0.9557,
+            "median": 0.9933,
+            "p10": 0.8598
+          },
+          "answerAgreement": {
+            "k": 73,
+            "n": 94,
+            "rate": 0.7766,
+            "ci95": [
+              0.6825,
+              0.849
+            ]
+          },
+          "answerTokenF1": {
+            "n": 94,
+            "mean": 0.8337,
+            "median": 1.0,
+            "p10": 0.0
+          }
+        },
+        "smooth": {
+          "images": 487,
+          "clipCosine": {
+            "n": 487,
+            "mean": 0.963,
+            "median": 0.9992,
+            "p10": 0.8619
+          },
+          "answerAgreement": {
+            "k": 71,
+            "n": 94,
+            "rate": 0.7553,
+            "ci95": [
+              0.6595,
+              0.8311
+            ]
+          },
+          "answerTokenF1": {
+            "n": 94,
+            "mean": 0.8163,
+            "median": 1.0,
+            "p10": 0.0
+          }
+        }
+      },
+      "maskedOnly": {
+        "images": 308,
+        "withQuestion": 53,
+        "black": {
+          "images": 308,
+          "clipCosine": {
+            "n": 308,
+            "mean": 0.93,
+            "median": 0.949,
+            "p10": 0.8265
+          },
+          "answerAgreement": {
+            "k": 32,
+            "n": 53,
+            "rate": 0.6038,
+            "ci95": [
+              0.4694,
+              0.7241
+            ]
+          },
+          "answerTokenF1": {
+            "n": 53,
+            "mean": 0.705,
+            "median": 1.0,
+            "p10": 0.0
+          }
+        },
+        "smooth": {
+          "images": 308,
+          "clipCosine": {
+            "n": 308,
+            "mean": 0.9414,
+            "median": 0.9776,
+            "p10": 0.8241
+          },
+          "answerAgreement": {
+            "k": 30,
+            "n": 53,
+            "rate": 0.566,
+            "ci95": [
+              0.4327,
+              0.6905
+            ]
+          },
+          "answerTokenF1": {
+            "n": 53,
+            "mean": 0.6742,
+            "median": 1.0,
+            "p10": 0.0
+          }
+        }
+      }
+    },
+    "receipt": {
+      "all": {
+        "images": 93,
+        "withQuestion": 93,
+        "originalCorrect": {
+          "k": 69,
+          "n": 93,
+          "rate": 0.7419,
+          "ci95": [
+            0.6447,
+            0.82
+          ]
+        },
+        "black": {
+          "images": 93,
+          "clipCosine": {
+            "n": 93,
+            "mean": 0.9537,
+            "median": 0.9875,
+            "p10": 0.8715
+          },
+          "answerAgreement": {
+            "k": 73,
+            "n": 93,
+            "rate": 0.7849,
+            "ci95": [
+              0.691,
+              0.8562
+            ]
+          },
+          "answerTokenF1": {
+            "n": 93,
+            "mean": 0.7903,
+            "median": 1.0,
+            "p10": 0.0
+          },
+          "correct": {
+            "k": 66,
+            "n": 93,
+            "rate": 0.7097,
+            "ci95": [
+              0.6106,
+              0.7921
+            ]
+          }
+        },
+        "smooth": {
+          "images": 93,
+          "clipCosine": {
+            "n": 93,
+            "mean": 0.9623,
+            "median": 0.9961,
+            "p10": 0.8735
+          },
+          "answerAgreement": {
+            "k": 70,
+            "n": 93,
+            "rate": 0.7527,
+            "ci95": [
+              0.6562,
+              0.8292
+            ]
+          },
+          "answerTokenF1": {
+            "n": 93,
+            "mean": 0.7688,
+            "median": 1.0,
+            "p10": 0.0
+          },
+          "correct": {
+            "k": 64,
+            "n": 93,
+            "rate": 0.6882,
+            "ci95": [
+              0.5881,
+              0.7733
+            ]
+          }
+        }
+      },
+      "maskedOnly": {
+        "images": 63,
+        "withQuestion": 63,
+        "originalCorrect": {
+          "k": 48,
+          "n": 63,
+          "rate": 0.7619,
+          "ci95": [
+            0.6436,
+            0.8501
+          ]
+        },
+        "black": {
+          "images": 63,
+          "clipCosine": {
+            "n": 63,
+            "mean": 0.9316,
+            "median": 0.9639,
+            "p10": 0.8126
+          },
+          "answerAgreement": {
+            "k": 43,
+            "n": 63,
+            "rate": 0.6825,
+            "ci95": [
+              0.56,
+              0.7841
+            ]
+          },
+          "answerTokenF1": {
+            "n": 63,
+            "mean": 0.6905,
+            "median": 1.0,
+            "p10": 0.0
+          },
+          "correct": {
+            "k": 45,
+            "n": 63,
+            "rate": 0.7143,
+            "ci95": [
+              0.593,
+              0.811
+            ]
+          }
+        },
+        "smooth": {
+          "images": 63,
+          "clipCosine": {
+            "n": 63,
+            "mean": 0.9444,
+            "median": 0.9904,
+            "p10": 0.8286
+          },
+          "answerAgreement": {
+            "k": 40,
+            "n": 63,
+            "rate": 0.6349,
+            "ci95": [
+              0.5115,
+              0.7428
+            ]
+          },
+          "answerTokenF1": {
+            "n": 63,
+            "mean": 0.6587,
+            "median": 1.0,
+            "p10": 0.0
+          },
+          "correct": {
+            "k": 43,
+            "n": 63,
+            "rate": 0.6825,
+            "ci95": [
+              0.56,
+              0.7841
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -6,8 +6,8 @@ Status: acquired 2026-12-03 with the user's approval for each download. These ar
 
 | Dataset | Licence (checked 2026-12-03, official page) | What it provides | Local copy |
 | --- | --- | --- | --- |
-| VizWiz-Priv v1.0, Gurari et al., CVPR 2019 ([vizwiz.org](https://vizwiz.org/tasks-and-datasets/vizwiz-priv/)) | CC BY 4.0 | Photos taken by blind users; private-region polygons with 23 classes (faces, credit cards, letters, pill bottles, receipts, screens, …); a question for 1,373 test images and a `private` flag | `vizwiz-priv/Annotations/` (all splits), `HoleMean_Images.zip` (all private images, regions filled with a mean colour), `filling-test/` (500 test images, regions replaced with realistic fake content), `nonprivate-test/` (200 test images with questions) |
-| CORD v2, Park et al. ([GitHub](https://github.com/clovaai/cord), [Hugging Face](https://huggingface.co/datasets/naver-clova-ix/cord-v2)) | CC BY 4.0 | 1,000 Indonesian receipts with OCR boxes and parse labels (items, prices, totals). Store and payment details were removed by the publishers | `cord-v2/` test and validation parquet files (train not downloaded) |
+| VizWiz-Priv v1.0, Gurari et al., CVPR 2019 ([vizwiz.org](https://vizwiz.org/tasks-and-datasets/vizwiz-priv/)) | CC BY 4.0 | Photos taken by blind users; private-region polygons with 23 classes (faces, credit cards, letters, pill bottles, receipts, screens, …); a question for 1,373 test images and a `private` flag | `vizwiz-priv/Annotations/` (all splits), `HoleMean_Images.zip` (all private images, regions filled with a mean colour), `filling-test/` (500 test images, regions replaced with realistic fake content), `nonprivate-test/` (197 test images with questions; 3 of the 200 selected were missing from the archive) |
+| CORD v2, Park et al. ([GitHub](https://github.com/clovaai/cord), [Hugging Face](https://huggingface.co/datasets/naver-clova-ix/cord-v2)) | CC BY 4.0 | 1,000 Indonesian receipts with OCR boxes and parse labels (items, prices, totals). Store and payment details were removed by the publishers | `cord-v2/` test and validation parquet files (train not downloaded); `cord-v2/test-images/` extracted by `research/eval/build_manifest.py` |
 
 Attribution: cite both papers in any publication, and keep the CC BY 4.0 notice with derived annotations.
 
@@ -23,7 +23,8 @@ Attribution: cite both papers in any publication, and keep the CC BY 4.0 notice 
 Selections are seeded (`20261203`) and stored next to the data as file lists (`select-*.txt`):
 
 - `filling-test`: all 98 private test images that have a question, plus 402 other private test images, 500 in total.
-- `nonprivate-test`: 200 non-private test images that have a question.
+- `nonprivate-test`: 200 non-private test images that have a question (197 present in the archive).
+- CORD v2 test: the 95 receipts that have a `total_price`, asked "What is the total amount on this receipt?".
 
 Only the test split is used for evaluation. Train and validation splits may be used for development and threshold tuning, never for reported results.
 
