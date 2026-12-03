@@ -33,7 +33,7 @@ const FACE_MARGIN = { pixels: 4, fractionOfShortSide: 0.25 };
 type ManifestItem = {
   id: string;
   file: string;
-  set: "private" | "nonprivate";
+  set: "private" | "nonprivate" | "receipt";
   question: string;
   regions: { cls: string; polygon: [number, number][] }[];
 };
