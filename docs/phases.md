@@ -149,7 +149,8 @@ For each phase update, record date, status, deliverable paths, relevant code/con
   - a 7° tilt still lost the birth date until rows were measured along the reading direction;
   - at 30°, two blank areas are masked as unread text (over-redaction).
 - **Unresolved:** one synthetic layout, one browser and machine; no approval, destination or send step exists to test yet.
-- **Next dependent action:** extend the runner to the approval and send path when Phase 4 adds it, and recheck the 7° sticker in the pilot set with the new row matching.
+- **Next dependent action:** extend the runner to the approval and send path when Phase 4 adds it.
+- **Follow-up, same day:** the 7° pilot sticker was rechecked. The harness pilot (Tesseract) still misses the name and address. The web app (PP-OCRv5) masks the name, phone and address fully (grid coverage 1.0 each) and leaves the expiry, strength and product name visible. The miss belongs to the Phase 1 measurement path, not the app. The scene is now a 19th end-to-end scenario.
 
 ### Component benchmark rerun, 2026-12-03: three fixes measured (supports Phases 2 and 5)
 
