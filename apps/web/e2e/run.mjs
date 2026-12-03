@@ -408,6 +408,31 @@ for (const rotation of [30, 7]) {
   });
 }
 
+await scenario("pilot rotated sticker masks every private field", async () => {
+  // The Phase 1 pilot's 7° sticker, rendered by @qavpe/pilot through the dev server.
+  const pilot = "/@fs/" + fileURLToPath(new URL("../../../packages/pilot/src/index.ts", import.meta.url)).replaceAll("\\", "/").replace(/^\//, "");
+  await setOptions({ question: "" });
+  await page(`(async () => {
+    const { PILOT_SCENES, renderScene } = await import(${JSON.stringify(pilot)});
+    const scene = PILOT_SCENES.find((s) => s.id === "rotated-sticker");
+    const canvas = document.createElement("canvas");
+    canvas.width = scene.width; canvas.height = scene.height;
+    const { annotations } = renderScene(canvas.getContext("2d"), scene);
+    const fields = {};
+    annotations.forEach((a, i) => { fields[a.role + "-" + i] = { polygon: a.polygon.map((p) => [p.x, p.y]) }; });
+    window.__current = { fields };
+    window.__setFile(await new Promise((r) => canvas.toBlob(r, "image/png")), "sticker.png", "image/png");
+  })()`);
+  await analyze();
+  expect(!(await hidden("preview-section")), `no preview: ${await text("status")}`);
+  const cover = await coverage();
+  const missed = Object.entries(cover).filter(([id, c]) => id.startsWith("sensitive") && c < 0.9).map(([id]) => id);
+  const damaged = Object.entries(cover).filter(([id, c]) => id.startsWith("evidence") && c > 0.1).map(([id]) => id);
+  expect(missed.length === 0, `private fields not covered: ${missed.join(", ")}`);
+  expect(damaged.length === 0, `evidence masked: ${damaged.join(", ")}`);
+  return { privateFields: Object.keys(cover).filter((id) => id.startsWith("sensitive")).length };
+});
+
 await scenario("unsupported file type is rejected without output", async () => {
   await page(`window.__setFile(new Blob(["GIF89a not an accepted format"], { type: "image/gif" }), "x.gif", "image/gif")`);
   await page(`document.getElementById("analyze").click()`);
