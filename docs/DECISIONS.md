@@ -116,6 +116,18 @@ Status: accepted. The user asked for the three engineering fixes D17 identified.
 
 Evidence: the rerun (`docs/BENCHMARK.md`) raised app-pipeline recall from 93.5% to 99.6% [98.6, 99.9]. Answer evidence damage fell from 15.3% to 0.7%, and PP-OCRv5 can no longer read any private field in the masked artifacts. D17's attribution of the birth-date misses to degraded labels was wrong; the cause was the joined word. The straightened pass roughly doubles OCR time on strongly rotated images. These are synthetic results on the set used to find the fixes; they do not support a product accuracy claim. D17's guidance not to train a model yet still holds, and harder held-out conditions are the next benchmark need.
 
+## D19, 2026-12-03: question-aware minimisation in the web app
+
+Status: accepted for the local review UI; provisional until evaluated on real photographs. The user asked to complete Milestone 2's query-aware redaction. The web app now accepts an optional typed question and reviews it locally (`reviewQuestion`, `parseQueryIntent`). For a supported field question with grounded evidence, `minimizeToEvidence` (`keep-evidence@1`) also masks every OCR line that carries no evidence. This only adds masks: private masks are never removed for relevance (AGENTS rule 3), and minimisation masks that would touch the evidence are dropped. `field-conflict@1` reports when any mask covers part of the answer area. Unsupported questions, or questions whose evidence is not found, fall back to private-only redaction and say so. Face masks are unaffected. Non-text content such as pictures and logos is not hidden by minimisation; that needs region-level grounding, which Phase 1 found infeasible in the browser.
+
+## D20, 2026-12-03: first real-photo evaluation data
+
+Status: accepted. With the user's approval for each download, acquire VizWiz-Priv v1.0 (CC BY 4.0) and CORD v2 test and validation (CC BY 4.0), stored outside the repository. Disk space limited the 23.6 GB fake-filled VizWiz-Priv archive to a seeded 500-image test sample, fetched by HTTP range requests. See `DATASETS.md` for licences, properties and handling rules. VizWiz-Priv's private content was removed or replaced by its publishers, so it measures detection on realistic stand-ins, not on real private data.
+
+## D21, 2026-12-03: local model for answer-accuracy evaluation
+
+Status: accepted. The user chose a local open vision-language model, run offline in Python, to measure how redaction changes answers. No hosted provider, API key or spending is involved, and evaluation images never leave the machine. Answer accuracy is measured as agreement with the same model's answer on the unredacted image, because VizWiz-Priv test questions have no reference answers. The specific model is chosen after checking disk space and CPU speed on this machine; the hosted product path (Phase 4) remains unselected.
+
 ## Future decision template
 
 

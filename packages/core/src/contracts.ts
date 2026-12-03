@@ -18,7 +18,12 @@ export const SENSITIVE_CATEGORIES = [
 
 export type SensitiveCategory = (typeof SENSITIVE_CATEGORIES)[number];
 
-export type RegionKind = "sensitive" | "relevant";
+/**
+ * "sensitive": private content that must be masked. "relevant": answer
+ * evidence for the question. "not_needed": benign text the question does not
+ * need, masked only to minimise what is shared.
+ */
+export type RegionKind = "sensitive" | "relevant" | "not_needed";
 
 /** A detected region in canonical image pixels. */
 export type Region = {

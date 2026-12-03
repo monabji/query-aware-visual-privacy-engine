@@ -1,6 +1,6 @@
 import type { Region } from "../contracts.js";
-import { boxToPolygon, unionBoxes, type Box } from "../geometry.js";
-import { lineText, wordsInSpan, type OcrLine, type OcrResult } from "../text/ocr.js";
+import { unionBoxes, type Box } from "../geometry.js";
+import { lineText, wordsInSpan, wordsOutline, type OcrLine, type OcrResult } from "../text/ocr.js";
 import type { TextFieldTarget } from "./intent.js";
 
 /**
@@ -76,12 +76,13 @@ function groundTarget(ocr: OcrResult, target: TextFieldTarget): Hit[] {
 export function groundTextField(ocr: OcrResult, target: TextFieldTarget): Region[] {
   return groundTarget(ocr, target).map((hit, index) => {
     const line = ocr.lines[hit.lineIndex] as OcrLine;
-    const bounds: Box = unionBoxes(hit.wordIndices.map((i) => (line.words[i] as OcrLine["words"][number]).bounds));
+    const words = hit.wordIndices.map((i) => line.words[i] as OcrLine["words"][number]);
+    const bounds: Box = unionBoxes(words.map((word) => word.bounds));
     return {
       id: `relevant-${index}`,
       kind: "relevant",
       category: target,
-      polygon: boxToPolygon(bounds),
+      polygon: wordsOutline(words),
       bounds,
       source: TEXT_ANCHOR_GROUNDING_VERSION,
     };
