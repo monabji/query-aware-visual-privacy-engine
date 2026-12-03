@@ -7,6 +7,7 @@ export * from "./query/minimize.js";
 export * from "./query/policy.js";
 export * from "./query/text-anchor-grounding.js";
 export * from "./sanitize/image-container.js";
+export * from "./sanitize/inpaint.js";
 export * from "./sanitize/mask-plan.js";
 export * from "./text/ocr.js";
 export * from "./text/sensitive-patterns.js";
