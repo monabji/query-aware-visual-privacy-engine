@@ -1,12 +1,12 @@
 {
   "reportVersion": "web-e2e@1",
-  "generatedAt": "2026-12-03T19:29:20.879Z",
-  "revision": "f8fa0f4",
+  "generatedAt": "2026-12-03T19:53:11.726Z",
+  "revision": "d7f60a1",
   "browser": "Chrome/158.0.8127.89",
   "platform": "win32",
   "url": "http://localhost:5173",
   "summary": {
-    "pass": 18,
+    "pass": 19,
     "fail": 0,
     "knownIssue": 0
   },
@@ -14,19 +14,19 @@
     {
       "name": "model load failure blocks processing",
       "outcome": "pass",
-      "ms": 532,
+      "ms": 834,
       "status": "blocked"
     },
     {
       "name": "models load locally",
       "outcome": "pass",
-      "ms": 51330,
-      "seconds": 51
+      "ms": 51756,
+      "seconds": 52
     },
     {
       "name": "privacy-only redaction masks every private field and passes PNG checks",
       "outcome": "pass",
-      "ms": 3646,
+      "ms": 5080,
       "masks": 10,
       "privateFields": 6,
       "chunks": [
@@ -38,43 +38,43 @@
     {
       "name": "question-aware redaction keeps only the answer evidence",
       "outcome": "pass",
-      "ms": 4531,
+      "ms": 4956,
       "masks": 25
     },
     {
       "name": "without minimising, a supported question leaves non-private text visible",
       "outcome": "pass",
-      "ms": 3941
+      "ms": 4345
     },
     {
       "name": "editing the question discards the reviewed image",
       "outcome": "pass",
-      "ms": 20
+      "ms": 21
     },
     {
       "name": "private data in the question is flagged",
       "outcome": "pass",
-      "ms": 3615
+      "ms": 5103
     },
     {
       "name": "unsupported question falls back to privacy-only masks",
       "outcome": "pass",
-      "ms": 4290
+      "ms": 4918
     },
     {
       "name": "manual mask adds a checked mask and undo removes it",
       "outcome": "pass",
-      "ms": 5433
+      "ms": 6295
     },
     {
       "name": "smooth fill re-renders and passes its exact check",
       "outcome": "pass",
-      "ms": 754
+      "ms": 901
     },
     {
       "name": "label rotated 30° still masks private fields",
       "outcome": "pass",
-      "ms": 14461,
+      "ms": 17997,
       "masks": 12,
       "detected": "date_of_birth, email_address, identifier_number, person_name, phone_number, postal_address, unread_text",
       "unreadMasked": true
@@ -82,41 +82,47 @@
     {
       "name": "label rotated 7° still masks private fields",
       "outcome": "pass",
-      "ms": 5846,
+      "ms": 7636,
       "masks": 10,
       "detected": "date_of_birth, email_address, identifier_number, person_name, phone_number, postal_address",
       "unreadMasked": false
     },
     {
+      "name": "pilot rotated sticker masks every private field",
+      "outcome": "pass",
+      "ms": 2580,
+      "privateFields": 3
+    },
+    {
       "name": "unsupported file type is rejected without output",
       "outcome": "pass",
-      "ms": 25
+      "ms": 21
     },
     {
       "name": "oversized file is rejected without output",
       "outcome": "pass",
-      "ms": 29
+      "ms": 40
     },
     {
       "name": "corrupt PNG fails closed",
       "outcome": "pass",
-      "ms": 36
+      "ms": 35
     },
     {
       "name": "changing the file during analysis drops the stale result",
       "outcome": "pass",
-      "ms": 13396
+      "ms": 15752
     },
     {
       "name": "clear session unloads models and removes the artifact",
       "outcome": "pass",
-      "ms": 50
+      "ms": 68
     },
     {
       "name": "no request carried a body or went to an unexpected host",
       "outcome": "pass",
       "ms": 2,
-      "requests": 159,
+      "requests": 167,
       "hosts": [
         "localhost:5173",
         "huggingface.co",
