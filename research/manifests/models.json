@@ -41,7 +41,7 @@
     },
     {
       "stage": "sensitive_text",
-      "adapterId": "sensitive-patterns@1",
+      "adapterId": "sensitive-patterns@2",
       "status": "candidate",
       "package": "@qavpe/core",
       "model": "deterministic value patterns and field labels",

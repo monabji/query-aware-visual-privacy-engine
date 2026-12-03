@@ -1,4 +1,4 @@
-import { planMasks, sensitiveTextRegions, summarizeTimings, wilsonInterval, type OcrResult, type ProportionInterval, type Region } from "@qavpe/core";
+import { SENSITIVE_PATTERNS_VERSION, planMasks, sensitiveTextRegions, summarizeTimings, wilsonInterval, type OcrResult, type ProportionInterval, type Region } from "@qavpe/core";
 import {
   generateStressSet,
   ocrRecovered,
@@ -135,7 +135,7 @@ export class BenchmarkRunner {
         if (ocr) {
           const current = ocr;
           const p = await timed(async () => sensitiveTextRegions(current));
-          sample(`patterns:${engine.info.id}`, "sensitive_text", "sensitive-patterns@1", p.ms);
+          sample(`patterns:${engine.info.id}`, "sensitive_text", SENSITIVE_PATTERNS_VERSION, p.ms);
           patterns = p.value;
           try {
             const n = await timed(() => this.ner.run(current));
