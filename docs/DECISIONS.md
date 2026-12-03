@@ -132,6 +132,10 @@ Status: accepted. The user chose a local open vision-language model, run offline
 
 Status: experimental. Milestone 2 asks for inpainting. Add an optional "smooth fill" mask style (`pull-push@1`), with solid black remaining the default (AGENTS rule 4). The fill is computed only from pixels outside the masks: masked pixels are blackened first and given zero weight, so the hidden content cannot influence the output. The output check recomputes the fill from the decoded PNG's visible pixels and requires an exact match, replacing the opaque-colour check for this style. The fill hides the same pixels as a black mask; it is not a stronger privacy guarantee. It makes edits less visible to a person, which the UI states. Learned inpainting (for example LaMa) is not adopted: it can invent plausible text and objects, which the product spec forbids for answer evidence, and it is heavy in the browser. Whether the smooth fill helps answer accuracy or embedding similarity is measured in the local evaluation (D21).
 
+## D23, 2026-12-04: first real-photo evaluation run and its consequences
+
+Status: accepted. The answer model for D21 is SmolVLM-500M-Instruct (revision `753c175`), shown one 512-pixel view per image so the run fits this machine's CPU. CLIP ViT-B/32 (revision `3d74acf`) measures image similarity. CORD receipts are added with the question "What is the total amount on this receipt?" and the reference total. Answer results are reported only on images that received a mask, because unmasked images agree trivially. Results are in `EVALUATION.md`. Consequences: solid black stays the default, because smooth fill did not reliably preserve answers better (D22 stays experimental). Over-redaction of non-private scenes (60% masked), low coverage of VizWiz-Priv object-level private regions (14%) and faces (18%), and 3% fail-closed blocks are recorded as open problems. Question-aware minimisation is unmeasured on real photos, because no real question maps to a supported field. Revisit when the hosted model is selected (Phase 4) or the supported fields widen.
+
 ## Future decision template
 
 
