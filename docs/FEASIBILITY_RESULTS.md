@@ -38,7 +38,7 @@ Only one device and one browser were measured. No phone browser was measured.
 | Measure | Result |
 | --- | --- |
 | Sensitive elements covered (≥98% of bounds) | 13 / 15 |
-| Misses | Rotated sticker: `person_name` 0/1, `postal_address` 0/1 |
+| Misses | Rotated sticker: `person_name` 0/1, `postal_address` 0/1. Rechecked 2026-12-04: the harness (Tesseract) still misses both; the web app (PP-OCRv5) covers all three private fields, see `E2E.md` |
 | Evidence elements damaged (>10% masked) | 1 / 15. Same-line case: the "Patient:" label rule extends to the end of the line and masks the use-by date |
 | Benign elements over-redacted (>50% masked) | 1 / 21. A manufacturer helpline matched the phone pattern, as the probe expected |
 | Questions with correct local intent | 12 / 12 |

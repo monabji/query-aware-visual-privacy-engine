@@ -26,6 +26,7 @@
 | Manual mask | Dragging adds exactly one checked mask over the area, and undo removes it |
 | Smooth fill | The experimental fill re-renders, is not black, and passes its exact check and chunk check |
 | Rotated 30° and 7° | Every private field is covered on a tilted label |
+| Pilot rotated sticker | On the Phase 1 pilot's 7° sticker scene, every private field is covered and no answer evidence is masked |
 | Unsupported file, oversized file, corrupt PNG | The app rejects each one without producing output |
 | Stale result | Replacing the file during analysis discards the old result and processes the new file |
 | Clear session | Models unload, the file and output are removed, and processing is disabled |
@@ -56,7 +57,7 @@ The run exits with code 1 if any scenario fails. A full run takes about 3 minute
 
 ## Results
 
-On 2026-12-04, all 18 scenarios passed on desktop Chrome 158 (Windows, WASM) in two consecutive runs. The committed report is `research/results/2026-12-04-web-e2e.json`.
+On 2026-12-04, all 18 scenarios passed on desktop Chrome 158 (Windows, WASM) in two consecutive runs. The pilot-sticker scenario was added later that day, and all 19 passed. The committed report is `research/results/2026-12-04-web-e2e.json`.
 
 The first runs found two detector faults on the synthetic label. Both are fixed and covered by unit tests in `packages/core/test/sensitive-patterns.test.ts`:
 
@@ -64,6 +65,10 @@ The first runs found two detector faults on the synthetic label. Both are fixed 
 - **Tilted labels.** The row test used axis-aligned boxes, so at 7° and 30° the value fell outside the label's row and the date of birth stayed visible. Rows are now measured along each line's reading direction.
 
 At 30°, the output also has two masks over blank areas: the card's corner against the background and a small mark above the title. The report lists them as unread text. The straightened OCR pass found these regions but could not read them, and the app masks unread regions instead of sending them. This is over-redaction, not a leak, and it matches the over-redaction seen on real photos (`EVALUATION.md`).
+
+### Rotated pilot sticker
+
+The Phase 1 pilot's 7° rotated sticker was the remaining known leak. Rechecked on 2026-12-04: the harness pilot, which uses Tesseract, still misses the name and address. The web app, which uses PP-OCRv5, masks the name, phone and address fully and keeps the expiry, strength and product name visible. The runner now renders this scene with `@qavpe/pilot` and checks it on every run, using the scene's own ground-truth outlines.
 
 ## Limits
 

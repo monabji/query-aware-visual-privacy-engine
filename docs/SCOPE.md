@@ -23,8 +23,8 @@ English, printed Latin script is the supported pilot scope. The current UI runs 
 
 | Category | First-release status | Local mechanism | Evidence |
 | --- | --- | --- | --- |
-| `person_name` | Supported with field labels; unlabelled names best effort | Field labels plus BERT NER | Pilot: covered on upright scenes; missed under 7° rotation |
-| `postal_address` | Supported with an address label | Field label with two continuation lines plus NER `LOC` | Pilot: covered on upright scenes; missed under rotation |
+| `person_name` | Supported with field labels; unlabelled names best effort | Field labels plus BERT NER | Pilot: covered on upright scenes. The Phase 1 Tesseract path missed it at 7°; the web app (PP-OCRv5) covers it at 7° (2026-12-04, `E2E.md`) |
+| `postal_address` | Supported with an address label | Field label with two continuation lines plus NER `LOC` | Pilot: covered on upright scenes. The Phase 1 Tesseract path missed it at 7°; the web app covers it at 7° (2026-12-04) |
 | `phone_number` | Supported | Value pattern and labels | Pilot: covered in every scene |
 | `email_address` | Supported | Value pattern | Pilot: covered |
 | `identifier_number` | Supported for tokens with at least 6 digits | Value pattern | Pilot: covered; date-shaped tokens excluded |
@@ -43,7 +43,7 @@ Identity documents, medical records, and financial statements as whole document 
 | Maximum decoded pixels | 24 megapixels |
 | Analysis resolution | Long side scaled to at most 2048 px |
 | Orientation | EXIF orientation applied before analysis |
-| Rotation | Text rotated more than a few degrees is **not supported** until deskewing is added. The pilot showed fragmented OCR and missed names at 7° |
+| Rotation | **Experimental.** The web app reads lines up to 75° with a straightened second OCR pass (D18) and pairs labels with values along tilted rows. Evidence is synthetic only: the stress set (`BENCHMARK.md`), the 7° pilot sticker and 7°/30° end-to-end labels (`E2E.md`). Real rotated photographs are unmeasured. The Phase 1 Tesseract path still misses names at 7° |
 | Outgoing artifact | Opaque-masked PNG, freshly rendered, with no metadata chunks |
 
 These limits are provisional and will be checked against real phone photographs in Phase 2.
