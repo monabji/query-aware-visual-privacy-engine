@@ -1,5 +1,5 @@
 import type { Region, SensitiveCategory } from "../contracts.js";
-import { unionBoxes } from "../geometry.js";
+import { boxToPolygon, readingDirection, unionBoxes, type Point, type Polygon } from "../geometry.js";
 import { lineText, wordOffsets, wordsInSpan, wordsOutline, type OcrLine, type OcrResult } from "./ocr.js";
 
 /**
@@ -14,7 +14,7 @@ import { lineText, wordOffsets, wordsInSpan, wordsOutline, type OcrLine, type Oc
  * does not claim to find them. Results are conservative word-box unions.
  */
 
-export const SENSITIVE_PATTERNS_VERSION = "sensitive-patterns@1";
+export const SENSITIVE_PATTERNS_VERSION = "sensitive-patterns@2";
 
 type ValuePattern = {
   readonly category: SensitiveCategory;
@@ -101,6 +101,75 @@ function valueMatches(line: OcrLine, lineIndex: number): SensitiveTextMatch[] {
   return matches;
 }
 
+/** True when a line starts with another printed field label or anchor. */
+function startsAnotherField(line: OcrLine): boolean {
+  const text = lineText(line);
+  return FIELD_LABELS.some((other) => other.pattern.test(text)) || nextFieldStart(text, 0) < text.length;
+}
+
+/** Largest gap along the reading direction, in label heights, between a label and a same-row value. */
+const SAME_ROW_MAX_GAP = 12;
+
+/**
+ * A line's reading frame: `u` runs along the text, `n` points down the page.
+ * Rotated lines use their OCR outline, so tilted labels still pair with
+ * values on the same printed row.
+ */
+type Frame = { u: Point; n: Point; along: [number, number]; across: [number, number] };
+
+function outlineOf(line: OcrLine): Polygon {
+  return line.polygon && line.polygon.length === 4 ? line.polygon : boxToPolygon(line.bounds);
+}
+
+function extent(points: Polygon, axis: Point): [number, number] {
+  const values = points.map((p) => p.x * axis.x + p.y * axis.y);
+  return [Math.min(...values), Math.max(...values)];
+}
+
+function frameOf(line: OcrLine): Frame {
+  const outline = outlineOf(line);
+  const u = readingDirection(outline);
+  const n = { x: -u.y, y: u.x };
+  return { u, n, along: extent(outline, u), across: extent(outline, n) };
+}
+
+/**
+ * OCR often returns a label and its value as separate lines when they are
+ * spaced apart on one row ("Patient:      Jo Example"). Find the nearest line
+ * after the label, along its reading direction, whose centre lies within the
+ * label's row.
+ */
+function sameRowValue(lines: readonly OcrLine[], lineIndex: number): number | null {
+  const label = frameOf(lines[lineIndex] as OcrLine);
+  const height = label.across[1] - label.across[0];
+  let best: { index: number; gap: number } | null = null;
+  lines.forEach((candidate, index) => {
+    if (index === lineIndex || candidate.words.length === 0) return;
+    const outline = outlineOf(candidate);
+    const [acrossMin, acrossMax] = extent(outline, label.n);
+    const centre = (acrossMin + acrossMax) / 2;
+    if (centre < label.across[0] || centre > label.across[1]) return;
+    const gap = extent(outline, label.u)[0] - label.along[1];
+    if (gap < -height / 2 || gap > SAME_ROW_MAX_GAP * height) return;
+    if (!best || gap < best.gap) best = { index, gap };
+  });
+  const found = best as { index: number; gap: number } | null;
+  if (!found || startsAnotherField(lines[found.index] as OcrLine)) return null;
+  return found.index;
+}
+
+/**
+ * The next line in OCR order continues a field only when it sits just below
+ * the reference line in its reading frame; otherwise it belongs to a
+ * different part of the page.
+ */
+function isJustBelow(reference: OcrLine, next: OcrLine): boolean {
+  const frame = frameOf(reference);
+  const height = frame.across[1] - frame.across[0];
+  const top = extent(outlineOf(next), frame.n)[0];
+  return top >= frame.across[0] + height / 2 && top <= frame.across[0] + height * 2.5;
+}
+
 function labelMatches(lines: readonly OcrLine[], lineIndex: number): SensitiveTextMatch[] {
   const line = lines[lineIndex];
   if (!line) return [];
@@ -116,20 +185,35 @@ function labelMatches(lines: readonly OcrLine[], lineIndex: number): SensitiveTe
     const valueOnLine = wordsInSpan(line, valueStart, nextFieldStart(text, valueStart)).filter(
       (index) => (offsets[index] as { end: number }).end > valueStart,
     );
+    let valueLine = lineIndex;
     if (valueOnLine.length > 0) {
       matches.push({ category: label.category, lineIndex, wordIndices: valueOnLine, mechanism: "field_label" });
+    } else {
+      const sameRow = sameRowValue(lines, lineIndex);
+      if (sameRow !== null) {
+        const value = lines[sameRow] as OcrLine;
+        const words = wordsInSpan(value, 0, nextFieldStart(lineText(value), 0));
+        if (words.length > 0) {
+          matches.push({ category: label.category, lineIndex: sameRow, wordIndices: words, mechanism: "field_label" });
+          valueLine = sameRow;
+        }
+      }
     }
-    const continuation = valueOnLine.length > 0 ? label.continuationLines : Math.max(1, label.continuationLines);
+    const hasValue = valueLine !== lineIndex || valueOnLine.length > 0;
+    const continuation = hasValue ? label.continuationLines : Math.max(1, label.continuationLines);
+    let previous = lines[valueLine] as OcrLine;
     for (let offset = 1; offset <= continuation; offset += 1) {
-      const next = lines[lineIndex + offset];
-      if (!next || next.words.length === 0) break;
-      if (FIELD_LABELS.some((other) => other.pattern.test(lineText(next))) || nextFieldStart(lineText(next), 0) < lineText(next).length) break;
+      const nextIndex = valueLine + offset;
+      const next = lines[nextIndex];
+      if (!next || next.words.length === 0 || nextIndex === lineIndex) break;
+      if (startsAnotherField(next) || !isJustBelow(previous, next)) break;
       matches.push({
         category: label.category,
-        lineIndex: lineIndex + offset,
+        lineIndex: nextIndex,
         wordIndices: next.words.map((_, index) => index),
         mechanism: "field_label",
       });
+      previous = next;
     }
   }
   return matches;

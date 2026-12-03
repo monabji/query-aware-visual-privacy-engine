@@ -5,6 +5,7 @@ import {
   parseQueryIntent,
   planMasks,
   groundTextField,
+  SENSITIVE_PATTERNS_VERSION,
   sensitiveTextRegions,
   summarizeTimings,
   type MaskMargin,
@@ -162,7 +163,7 @@ export class FeasibilityRunner {
         }
         const first = firstScene && rep === 0;
         sample("ocr", "ocr", this.ocr.info.id, result.stageMs.ocr, first);
-        sample("patterns", "sensitive_text", "sensitive-patterns@1", result.stageMs.patterns, first);
+        sample("patterns", "sensitive_text", SENSITIVE_PATTERNS_VERSION, result.stageMs.patterns, first);
         sample("ner", "sensitive_text", this.ner.info.id, result.stageMs.ner, first);
         sample("faces", "face_detection", this.faces.info.id, result.stageMs.faces, first);
         analysis ??= result;

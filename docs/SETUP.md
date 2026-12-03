@@ -21,6 +21,8 @@ npm run typecheck
 npm test
 ```
 
+End-to-end checks of the web app in a real browser are described in `E2E.md`.
+
 `npm test` runs the Vitest suites for `@qavpe/core` (geometry, sensitive-text detection, intent parsing, grounding, mask planning, container inspection, statistics) and `@qavpe/pilot` (scene integrity, render geometry, the stress-set generator, and element scoring).
 
 ## Feasibility harness

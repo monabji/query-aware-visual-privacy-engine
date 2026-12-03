@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findSensitiveText, sensitiveTextRegions } from "../src/text/sensitive-patterns.js";
+import { SENSITIVE_PATTERNS_VERSION, findSensitiveText, sensitiveTextRegions } from "../src/text/sensitive-patterns.js";
+import type { OcrLine, OcrResult } from "../src/text/ocr.js";
 import { syntheticOcr } from "./helpers.js";
 
 function categories(lines: string[]): string[] {
@@ -82,11 +83,88 @@ describe("field labels", () => {
   });
 });
 
+/** OCR lines placed at explicit positions, as an engine returns separate boxes. */
+function placedOcr(items: ReadonlyArray<{ text: string; x: number; y: number }>): OcrResult {
+  const charWidth = 10;
+  const height = 16;
+  return {
+    engine: "test-fixture",
+    lines: items.map(({ text, x, y }): OcrLine => {
+      let cursor = x;
+      const words = text.split(" ").map((word) => {
+        const bounds = { x: cursor, y, width: word.length * charWidth, height };
+        cursor += (word.length + 1) * charWidth;
+        return { text: word, bounds, confidence: 0.95 };
+      });
+      return { words, bounds: { x, y, width: cursor - charWidth - x, height } };
+    }),
+  };
+}
+
+describe("labels with values in separate OCR lines on the same row", () => {
+  // OCR returns the label column before the value column, as seen in the browser.
+  const form = placedOcr([
+    { text: "Patient:", x: 130, y: 210 },
+    { text: "DOB:", x: 130, y: 250 },
+    { text: "Amoxicillin 500 mg capsules", x: 130, y: 290 },
+    { text: "Jo Fictional", x: 290, y: 211 },
+    { text: "17/12/1951", x: 290, y: 249 },
+  ]);
+
+  it("masks the value to the right of the label, not the next line in OCR order", () => {
+    const matches = findSensitiveText(form);
+    expect(matches).toContainEqual({ category: "person_name", lineIndex: 3, wordIndices: [0, 1], mechanism: "field_label" });
+    expect(matches).toContainEqual({ category: "date_of_birth", lineIndex: 4, wordIndices: [0], mechanism: "field_label" });
+    expect(matches.some((m) => m.lineIndex === 2)).toBe(false);
+  });
+
+  it("does not take a different field on the same row as the value", () => {
+    const matches = findSensitiveText(placedOcr([
+      { text: "Patient:", x: 100, y: 100 },
+      { text: "Use by 11/2026", x: 300, y: 100 },
+    ]));
+    expect(matches.some((m) => m.lineIndex === 1)).toBe(false);
+  });
+
+  it("continues a same-row address value onto the line below it", () => {
+    const matches = findSensitiveText(placedOcr([
+      { text: "Address:", x: 100, y: 100 },
+      { text: "12 Sample Street", x: 260, y: 100 },
+      { text: "Exampletown EX1 2AB", x: 260, y: 120 },
+      { text: "Store below 25 C", x: 100, y: 300 },
+    ]));
+    const address = matches.filter((m) => m.category === "postal_address").map((m) => m.lineIndex);
+    expect(address).toEqual([1, 2]);
+  });
+});
+
+describe("labels on a tilted row", () => {
+  it("pairs a label with its value along the line's reading direction", () => {
+    // A 7 degree tilt drops the value about 20 px below the label's box.
+    const angle = (7 * Math.PI) / 180;
+    const turn = (x: number, y: number) => ({ x: x * Math.cos(angle) - y * Math.sin(angle), y: x * Math.sin(angle) + y * Math.cos(angle) });
+    const line = (text: string, x: number, y: number, width: number): OcrLine => {
+      const polygon = [turn(x, y), turn(x + width, y), turn(x + width, y + 16), turn(x, y + 16)];
+      const xs = polygon.map((p) => p.x);
+      const ys = polygon.map((p) => p.y);
+      const bounds = { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+      return { words: [{ text, bounds, confidence: 0.95, polygon }], bounds, polygon };
+    };
+    const ocr: OcrResult = {
+      engine: "test-fixture",
+      lines: [line("DOB:", 130, 250, 40), line("Notes", 130, 290, 50), line("17/12/1951", 290, 250, 100)],
+    };
+    const matches = findSensitiveText(ocr);
+    expect(matches).toContainEqual({ category: "date_of_birth", lineIndex: 2, wordIndices: [0], mechanism: "field_label" });
+    expect(matches.some((m) => m.lineIndex === 1)).toBe(false);
+  });
+});
+
 describe("regions", () => {
   it("returns canonical word-box unions tagged with the detector version", () => {
     const [region] = sensitiveTextRegions(syntheticOcr(["Name: Ana Test"]));
     expect(region?.bounds).toEqual({ x: 60, y: 0, width: 80, height: 16 });
-    expect(region?.source).toBe("sensitive-patterns@1");
+    expect(region?.source).toBe(SENSITIVE_PATTERNS_VERSION);
     expect(region?.kind).toBe("sensitive");
   });
 });
