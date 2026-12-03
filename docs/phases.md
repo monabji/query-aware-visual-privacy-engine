@@ -12,8 +12,8 @@ The six-month outline comes from the source worklet and is a planning guide, not
 | --- | --- | --- |
 | 0: Project instructions | Complete | Root `AGENTS.md` and eight canonical Markdown files in `docs/`; based on full chat and 14-slide deck |
 | 1: Scope, research, and browser feasibility | Complete (narrowed scope), 2026-11-06 | Every required stage runs locally on desktop Chromium via WASM; visual grounding infeasible and dropped; faces provisional. See the completion record below and `docs/FEASIBILITY_RESULTS.md` |
-| 2: Local still-image application | In progress, 2026-12-01 | `apps/web` has local model loading, image decode, OCR, sensitive-text/face detection, opaque PNG rendering, and byte checks. Browser model-load smoke check stalled; real app-path and broader device evidence remain open |
-| 3: Query-aware policy and exact preview | In progress, 2026-12-03 | The web app takes a typed question, reviews it locally, keeps only the grounded answer evidence visible for supported field questions (`keep-evidence@1`, D19), reports conflicts with `field-conflict@1`, and shows the exact outgoing question. Field-level disclosure approval, destination preview, approval binding, and real-photo evaluation remain open |
+| 2: Local still-image application | In progress, 2026-12-01 | `apps/web` has local model loading, image decode, OCR, sensitive-text/face detection, opaque PNG rendering, and byte checks. End-to-end browser checks pass on desktop Chrome (`docs/E2E.md`, 2026-12-04). Broader device evidence remains open |
+| 3: Query-aware policy and exact preview | In progress, 2026-12-03 | The web app takes a typed question, reviews it locally, keeps only the grounded answer evidence visible for supported field questions (`keep-evidence@1`, D19), reports conflicts with `field-conflict@1`, and shows the exact outgoing question. End-to-end checks cover question review, invalidation on edit and stale results (`docs/E2E.md`). Field-level disclosure approval, destination preview, approval binding, and real-photo evaluation remain open |
 | 4: Hosted VLM answer path | Planned | Requires local sanitizer, checks, and approval gate |
 | 5: Benchmark and method refinement | Planned; component benchmark and first real-photo run in place, 2026-12-04 | Synthetic stress-set component comparison measured (`docs/BENCHMARK.md`). First real-photo run on 792 public images with a local VLM and CLIP (`docs/EVALUATION.md`, D23): masks change 32–53% of answers on masked images, over-redaction and object-level coverage are open. Grouped splits and the final comparison with the hosted model still require Phase 4 |
 | 6: Research package and supported release | Planned | Requires held-out evidence and documented limitations |
@@ -130,6 +130,26 @@ Month 1: Phase 1. Month 2: Phase 2 and ongoing annotation. Month 3: Phases 3–4
 For each phase update, record date, status, deliverable paths, relevant code/config revisions, checks actually performed, observations, unresolved issues, and the next dependent action. Keep records free of user images, questions, answers, private OCR, or content hashes. Do not mark complete merely because time ran out.
 
 ## Completion records
+
+### Web app end-to-end checks, 2026-12-04 (supports Phases 2 and 3)
+
+- **Deliverables:**
+  - browser runner (`apps/web/e2e/run.mjs`, `npm run e2e --workspace @qavpe/web`);
+  - method, scenarios and limits (`docs/E2E.md`);
+  - report (`research/results/2026-12-04-web-e2e.json`);
+  - same-row and tilted-row label matching (`packages/core/src/text/sensitive-patterns.ts`);
+  - decision D24.
+- **Checks performed:**
+  - 18 scenarios on desktop Chrome 158 (Windows, WASM) against the dev server, passing in consecutive runs;
+  - coverage measured on the app's output PNGs, PNG chunks walked independently, and all requests audited;
+  - the output PNGs inspected by eye;
+  - workspace typecheck and the core and pilot Vitest suites (76 and 26 tests), including new tests for same-row and tilted values.
+- **Observations:**
+  - the first runs found that values printed to the right of their labels were missed and the next line in OCR order was masked instead, which left a name and a birth date visible;
+  - a 7° tilt still lost the birth date until rows were measured along the reading direction;
+  - at 30°, two blank areas are masked as unread text (over-redaction).
+- **Unresolved:** one synthetic layout, one browser and machine; no approval, destination or send step exists to test yet.
+- **Next dependent action:** extend the runner to the approval and send path when Phase 4 adds it, and recheck the 7° sticker in the pilot set with the new row matching.
 
 ### Component benchmark rerun, 2026-12-03: three fixes measured (supports Phases 2 and 5)
 
