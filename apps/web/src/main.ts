@@ -20,7 +20,7 @@ import { MediaPipeFaceAdapter } from "../../feasibility-harness/src/adapters/fac
 import { StageError } from "../../feasibility-harness/src/adapters/types.js";
 import { installEgressGuard } from "../../feasibility-harness/src/measure/network-audit.js";
 import { decodeImageFile, InputError } from "../../feasibility-harness/src/pipeline/image-input.js";
-import { checkArtifact, encodePng, renderMasked } from "../../feasibility-harness/src/pipeline/clean-artifact.js";
+import { checkArtifact, encodePng, renderMasked, type MaskFill } from "../../feasibility-harness/src/pipeline/clean-artifact.js";
 import { PaddleOcrAdapter } from "../../feasibility-harness/src/adapters/ocr-paddle.js";
 
 // Only model assets may leave the browser. There is no image submission path.
@@ -48,6 +48,7 @@ const ui = {
   summary: element<HTMLParagraphElement>("summary"),
   question: element<HTMLTextAreaElement>("question"),
   minimize: element<HTMLInputElement>("minimize"),
+  fill: element<HTMLSelectElement>("fill"),
   queryReview: element<HTMLParagraphElement>("query-review"),
   outgoing: element<HTMLDivElement>("outgoing"),
   outgoingQuestion: element<HTMLParagraphElement>("outgoing-question"),
@@ -202,7 +203,8 @@ function currentPlan(): MaskPlan {
 async function renderCurrent(current: number): Promise<void> {
   if (!sourceCanvas || !autoPlan) throw new Error("NO_PLAN");
   const plan = currentPlan();
-  const masked = renderMasked(sourceCanvas, plan);
+  const fill: MaskFill = ui.fill.value === "smooth" ? "smooth" : "opaque";
+  const masked = renderMasked(sourceCanvas, plan, fill);
   let artifact;
   try {
     artifact = await encodePng(masked);
@@ -210,7 +212,7 @@ async function renderCurrent(current: number): Promise<void> {
     masked.width = masked.height = 0;
   }
   if (current !== generation) return;
-  const check = await checkArtifact(artifact, plan);
+  const check = await checkArtifact(artifact, plan, fill);
   if (current !== generation) return;
   if (!check.passed) throw new Error("OUTPUT_CHECK_FAILED");
   clearArtifact();
@@ -223,7 +225,7 @@ async function renderCurrent(current: number): Promise<void> {
   ui.overlay.height = artifact.height;
   ui.previewSection.hidden = false;
   showQueryReview(plan);
-  ui.summary.textContent = `${plan.boxes.length} masks applied. Detected: ${autoCategories.join(", ") || "none"}.${unreadCount ? " Unread text was masked." : ""}${manualBoxes.length ? ` ${manualBoxes.length} added by you.` : ""}`;
+  ui.summary.textContent = `${plan.boxes.length} masks applied. Detected: ${autoCategories.join(", ") || "none"}.${unreadCount ? " Unread text was masked." : ""}${manualBoxes.length ? ` ${manualBoxes.length} added by you.` : ""}${fill === "smooth" ? " Masks use the experimental smooth fill; look closely, edits are less obvious." : ""}`;
   ui.status.textContent = "Redacted image ready. Review every part before downloading.";
 }
 
@@ -234,6 +236,9 @@ const questionChanged = () => {
 };
 ui.question.addEventListener("input", questionChanged);
 ui.minimize.addEventListener("change", questionChanged);
+ui.fill.addEventListener("change", () => {
+  if (sourceCanvas && autoPlan && !busy) void rerenderWithManualMask();
+});
 ui.cancel.addEventListener("click", () => {
   generation += 1;
   busy = false;

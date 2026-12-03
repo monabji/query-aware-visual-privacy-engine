@@ -26,6 +26,9 @@
         <textarea id="question" rows="2" maxlength="500" placeholder="e.g. What is the expiry date?" aria-describedby="question-help"></textarea>
         <p id="question-help" class="hint">Checked on this device. Supported for now: expiry date, manufacture date, batch or lot number, and strength.</p>
         <label class="check"><input id="minimize" type="checkbox" checked /> Also hide text the question does not need</label>
+        <label for="fill">Mask style</label>
+        <select id="fill" aria-describedby="fill-help"><option value="opaque" selected>Solid black (recommended)</option><option value="smooth">Smooth fill (experimental)</option></select>
+        <p id="fill-help" class="hint">Smooth fill blends hidden areas into their surroundings. It hides the same pixels but makes edits less obvious; it is an experiment.</p>
         <div class="actions"><button id="analyze" type="button" disabled>Redact private info</button><button id="cancel" type="button">Clear session</button></div>
         <p id="status" role="status" aria-live="polite"></p>
       </section>

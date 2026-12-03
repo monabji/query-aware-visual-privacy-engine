@@ -128,6 +128,10 @@ Status: accepted. With the user's approval for each download, acquire VizWiz-Pri
 
 Status: accepted. The user chose a local open vision-language model, run offline in Python, to measure how redaction changes answers. No hosted provider, API key or spending is involved, and evaluation images never leave the machine. Answer accuracy is measured as agreement with the same model's answer on the unredacted image, because VizWiz-Priv test questions have no reference answers. The specific model is chosen after checking disk space and CPU speed on this machine; the hosted product path (Phase 4) remains unselected.
 
+## D22, 2026-12-03: experimental smooth fill
+
+Status: experimental. Milestone 2 asks for inpainting. Add an optional "smooth fill" mask style (`pull-push@1`), with solid black remaining the default (AGENTS rule 4). The fill is computed only from pixels outside the masks: masked pixels are blackened first and given zero weight, so the hidden content cannot influence the output. The output check recomputes the fill from the decoded PNG's visible pixels and requires an exact match, replacing the opaque-colour check for this style. The fill hides the same pixels as a black mask; it is not a stronger privacy guarantee. It makes edits less visible to a person, which the UI states. Learned inpainting (for example LaMa) is not adopted: it can invent plausible text and objects, which the product spec forbids for answer evidence, and it is heavy in the browser. Whether the smooth fill helps answer accuracy or embedding similarity is measured in the local evaluation (D21).
+
 ## Future decision template
 
 
