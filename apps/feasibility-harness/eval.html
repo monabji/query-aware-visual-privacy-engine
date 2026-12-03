@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      Dev-server-only research page (docs/EVALUATION.md). It reads evaluation
+      images from the local data folder through the dev server and writes the
+      redacted outputs back to that folder. Nothing leaves this machine; the
+      egress guard blocks every other request with a body.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://*.huggingface.co https://storage.googleapis.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Real-photo Evaluation</title>
+  </head>
+  <body>
+    <header class="banner">
+      <h1>Real-photo evaluation</h1>
+      <p>Runs the web app's local redaction on the VizWiz-Priv test sample and saves the outputs to the local data folder. Reports contain ids, classes and numbers only.</p>
+    </header>
+    <main>
+      <section>
+        <div class="row">
+          <button id="load" type="button">Load models</button>
+          <label>Start <input id="start" type="number" min="0" value="0" /></label>
+          <label>Count <input id="count" type="number" min="1" value="1000" /></label>
+          <button id="run" type="button" disabled>Run</button>
+          <button id="cancel" type="button" disabled>Cancel</button>
+        </div>
+        <p id="status" class="muted" aria-live="polite"></p>
+        <pre id="log" class="log"></pre>
+      </section>
+    </main>
+    <script type="module" src="/src/eval/main.ts"></script>
+  </body>
+</html>
