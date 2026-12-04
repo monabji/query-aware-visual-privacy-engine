@@ -132,6 +132,10 @@ Suggested content-free error codes include `INVALID_REQUEST`, `UNSUPPORTED_MEDIA
 
 The backend cannot verify that an arbitrary request came through a correctly operating local sanitizer. Approval digests prevent accidental mismatches inside the app; they do not prove client behavior to the server. Keep this limitation explicit.
 
+### Implemented local stand-in (D25, 2026-12-04)
+
+The first implementation is `apps/answer-server/server.py`, a Python standard-library server bound to `127.0.0.1` that answers with a local SmolVLM-500M. The web app reaches it as same-origin `/api/answer` through the Vite dev proxy. It differs from the proposal above in three ways: the request is JSON `{ image: <base64 PNG>, question }` with no other fields allowed; there is one fixed model, so there is no `modelKey`; and responses are `{ answer, provider, revision, ms }` or `{ error: CODE }` with codes such as `NOT_PNG`, `DISALLOWED_CHUNK`, `BAD_QUESTION`, `BAD_DIMENSIONS`, `BAD_LENGTH` and `MODEL_FAILED`. The PNG must contain only `IHDR`, `IDAT` and `IEND`, which is exactly what the client's artifact check produces. The server logs nothing about requests. `requestId`, abstention and rate limits are left for the hosted adapter.
+
 ## State machine and race protection
 
 Use explicit states: `empty`, `loading_models`, `ready`, `analyzing`, `review_required`, `sanitizing`, `checking`, `preview_ready`, `approved`, `sending`, `answered`, `blocked`, `failed`, and `canceled`.

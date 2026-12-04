@@ -56,7 +56,7 @@ socket.addEventListener("message", (event) => {
     pending.delete(message.id);
   } else if (message.method === "Network.requestWillBeSent") {
     const { request } = message.params;
-    requests.push({ url: request.url, method: request.method, hasBody: Boolean(request.hasPostData || request.postData) });
+    requests.push({ id: message.params.requestId, url: request.url, method: request.method, hasBody: Boolean(request.hasPostData || request.postData) });
   }
 });
 const send = (method, params = {}) => new Promise((resolve) => {
@@ -217,8 +217,9 @@ async function scenario(name, run) {
   const started = Date.now();
   try {
     const detail = (await run()) ?? {};
-    results.push({ name, outcome: detail.knownIssue ? "known-issue" : "pass", ms: Date.now() - started, ...detail });
-    console.log(`${detail.knownIssue ? "KNOWN" : "PASS "}  ${name}`);
+    const outcome = detail.knownIssue ? "known-issue" : detail.skipped ? "skipped" : "pass";
+    results.push({ name, outcome, ms: Date.now() - started, ...detail });
+    console.log(`${{ "known-issue": "KNOWN", skipped: "SKIP ", pass: "PASS " }[outcome]}  ${name}`);
   } catch (error) {
     results.push({ name, outcome: "fail", ms: Date.now() - started, reason: error.message });
     console.log(`FAIL   ${name}: ${error.message}`);
@@ -259,6 +260,23 @@ async function analyze() {
   await waitFor(`!document.getElementById("preview-section").hidden || /No redacted image/.test(document.getElementById("status").textContent)`, 180000, "analysis");
 }
 const coverage = () => page(`window.__coverage(window.__current.fields)`);
+const answerRequests = () => requests.filter((r) => /^https?:/.test(r.url) && new URL(r.url).pathname === "/api/answer");
+let sendsMade = 0;
+const sendState = () => page(`({
+  send: document.getElementById("send").disabled,
+  approve: document.getElementById("approve").disabled,
+  approved: document.getElementById("approve").checked,
+  blocked: !document.getElementById("send-blocked").hidden,
+  status: document.getElementById("send-status").textContent,
+  answer: document.getElementById("answer-box").hidden ? null : document.getElementById("answer").textContent,
+})`);
+const approve = () => page(`(() => { const a = document.getElementById("approve"); a.checked = true; a.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+async function sendApproved() {
+  await page(`document.getElementById("send").click()`);
+  sendsMade += 1;
+  await sleep(100);
+  await waitFor(`!document.getElementById("send-status").textContent.startsWith("Sending")`, 240000, "send");
+}
 const masksApplied = async () => Number((await text("summary")).match(/^(\d+) masks/)?.[1] ?? NaN);
 
 // ---------------------------------------------------------------- scenarios
@@ -345,6 +363,61 @@ await scenario("private data in the question is flagged", async () => {
   await useFixture();
   await analyze();
   expect(/appears to contain: email address/.test(await text("query-review")), `review: ${await text("query-review")}`);
+});
+
+await scenario("private data in the question blocks sending", async () => {
+  const state = await sendState();
+  expect(state.blocked && state.approve && state.send, `send not blocked: ${JSON.stringify(state)}`);
+});
+
+await scenario("sending needs approval, and changing the image withdraws it", async () => {
+  await setOptions({ question: "What is the expiry date?" });
+  await useFixture();
+  await analyze();
+  let state = await sendState();
+  expect(state.send && !state.approve && !state.approved, `send available before approval: ${JSON.stringify(state)}`);
+  await approve();
+  state = await sendState();
+  expect(!state.send, "send still disabled after approval");
+  await page(`(() => { const f = document.getElementById("fill"); f.value = "smooth"; f.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+  await waitFor(`/Redacted image ready/.test(document.getElementById("status").textContent)`, 60000, "re-render");
+  state = await sendState();
+  expect(!state.approved && state.send, `approval survived a new artifact: ${JSON.stringify(state)}`);
+  await page(`(() => { const f = document.getElementById("fill"); f.value = "opaque"; f.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+  await waitFor(`/Redacted image ready/.test(document.getElementById("status").textContent)`, 60000, "re-render");
+  expect(answerRequests().length === 0, "a request was sent without approval");
+});
+
+await scenario("unreachable answer server fails closed with a message", async () => {
+  await send("Network.setBlockedURLs", { urls: ["*/api/answer*"] });
+  try {
+    await approve();
+    await sendApproved();
+  } finally {
+    await send("Network.setBlockedURLs", { urls: [] });
+  }
+  const state = await sendState();
+  expect(/not reachable/.test(state.status), `status: ${state.status}`);
+  expect(state.answer === null, "an answer was shown");
+  expect(!state.approved && state.send, "approval was not used up");
+});
+
+await scenario("approved send carries exactly the shown image and question", async () => {
+  const healthy = await page(`fetch("/api/health", { cache: "no-store" }).then((r) => r.ok).catch(() => false)`);
+  if (!healthy) return { skipped: true, reason: "answer server not running (docs/SETUP.md)" };
+  const before = answerRequests().length;
+  const started = Date.now();
+  await approve();
+  await sendApproved();
+  const state = await sendState();
+  expect(state.answer !== null, `no answer: ${state.status}`);
+  const sent = answerRequests().slice(before);
+  expect(sent.length === 1, `expected one request, saw ${sent.length}`);
+  const posted = JSON.parse((await send("Network.getRequestPostData", { requestId: sent[0].id })).result.postData);
+  expect(Object.keys(posted).sort().join() === "image,question", `fields: ${Object.keys(posted)}`);
+  expect(posted.question === (await text("outgoing-question")), "sent question differs from the shown one");
+  expect(posted.image === (await page(`window.__pngBytes()`)), "sent image differs from the preview bytes");
+  return { seconds: Math.round((Date.now() - started) / 100) / 10, answerHasExpiryYear: state.answer.includes("2027") };
 });
 
 await scenario("unsupported question falls back to privacy-only masks", async () => {
@@ -478,12 +551,15 @@ await scenario("clear session unloads models and removes the artifact", async ()
 
 await scenario("no request carried a body or went to an unexpected host", async () => {
   const allowed = [new URL(URL_BASE).host, "cdn.jsdelivr.net", "huggingface.co", "storage.googleapis.com"];
-  const withBody = requests.filter((r) => r.hasBody);
+  // The only body allowed is an approved POST to this origin's /api/answer.
+  const sends = answerRequests().filter((r) => r.method === "POST" && new URL(r.url).host === new URL(URL_BASE).host);
+  const withBody = requests.filter((r) => r.hasBody && !sends.includes(r));
+  expect(sends.length <= sendsMade, `${sends.length} answer requests for ${sendsMade} approved sends`);
   const hosts = [...new Set(requests.filter((r) => /^https?:/.test(r.url)).map((r) => new URL(r.url).host))];
   const unexpected = hosts.filter((h) => !allowed.some((a) => h === a || h.endsWith(".huggingface.co") || h.endsWith(".hf.co")));
   expect(withBody.length === 0, `requests with a body: ${withBody.length}`);
   expect(unexpected.length === 0, `unexpected hosts: ${unexpected.join(", ")}`);
-  return { requests: requests.length, hosts };
+  return { requests: requests.length, answerRequests: sends.length, approvedSends: sendsMade, hosts };
 });
 
 // ---------------------------------------------------------------- report
@@ -506,7 +582,7 @@ const report = {
   browser: version.Browser,
   platform: process.platform,
   url: URL_BASE,
-  summary: { pass: results.filter((r) => r.outcome === "pass").length, fail: results.filter((r) => r.outcome === "fail").length, knownIssue: results.filter((r) => r.outcome === "known-issue").length },
+  summary: { pass: results.filter((r) => r.outcome === "pass").length, fail: results.filter((r) => r.outcome === "fail").length, knownIssue: results.filter((r) => r.outcome === "known-issue").length, skipped: results.filter((r) => r.outcome === "skipped").length },
   results,
 };
 if (args.report) {

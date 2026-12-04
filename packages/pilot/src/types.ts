@@ -23,6 +23,8 @@ export type TextElementSpec = {
   readonly y: number;
   readonly fontSize: number;
   readonly fontWeight?: "normal" | "bold";
+  /** CSS font stack; defaults to PILOT_FONT_FAMILY. Used for handwriting-style text. */
+  readonly fontFamily?: string;
   readonly color?: string;
   readonly role: ElementRole;
   readonly category?: SensitiveCategory;

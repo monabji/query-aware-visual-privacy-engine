@@ -60,7 +60,7 @@ function renderPanel(ctx: Canvas2D, panel: PanelSpec): ElementAnnotation[] {
   };
 
   for (const element of panel.elements) {
-    ctx.font = `${element.fontWeight ?? "normal"} ${element.fontSize}px ${PILOT_FONT_FAMILY}`;
+    ctx.font = `${element.fontWeight ?? "normal"} ${element.fontSize}px ${element.fontFamily ?? PILOT_FONT_FAMILY}`;
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = element.color ?? "#1b1b1b";
     let x = element.x;

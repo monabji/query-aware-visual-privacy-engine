@@ -140,6 +140,24 @@ Status: accepted. The answer model for D21 is SmolVLM-500M-Instruct (revision `7
 
 Status: accepted. The web app's end-to-end checks (`docs/E2E.md`) drive the locally installed Chrome over the DevTools protocol from a plain Node script. Playwright or Puppeteer would add a large dependency and a browser download, which `AGENTS.md` asks to avoid for targeted checks. The DevTools protocol also allows network auditing and simulated download failures directly. Fixtures are synthetic labels drawn in the page, so no image file or real data is involved, and the report holds names, outcomes and numbers only. The first runs found that values on the same row as their label were missed, at 0° and when tilted. `sensitive-patterns` now pairs a label with the nearest line along its reading direction on the same row, and continues a field only onto lines directly below it. Its version becomes `sensitive-patterns@2`; earlier benchmark results were measured with `@1`. Consequences: the runner covers one browser and needs the dev server running. Revisit when Phase 4 adds the send path, or when other browsers are measured.
 
+## D25, 2026-12-04: local answer server as the first answer path
+
+Status: accepted as a stand-in; the hosted provider stays unselected. The user asked for answers to work now and chose a free local model over a paid hosted one. `apps/answer-server/server.py` runs SmolVLM-500M-Instruct (revision `753c175`, the D23 model, one 512-pixel view, greedy, up to 48 new tokens) on this machine and listens on `127.0.0.1:8765` only. The web app reaches it as same-origin `POST /api/answer` through the Vite dev proxy, so the page CSP is unchanged.
+
+The request is JSON with exactly two fields, `image` (base64 PNG) and `question`. The server refuses anything else: wrong content type, a body over 16 MB, a question that is empty or over 500 characters, bytes that are not a PNG, bad chunk CRCs, trailing bytes, more than 24 megapixels, and any chunk other than `IHDR`, `IDAT` and `IEND`, so text, EXIF and colour-profile chunks are refused rather than stripped. It writes no access log and keeps nothing on disk. Errors carry a code, never content. It cannot verify that redaction was correct, and the docs and UI do not claim it does.
+
+In the web app, the only content path is one function that posts the current artifact. The egress guard still refuses every other request with a body. Approval binds to a SHA-256 digest of the question and PNG bytes, taken when the artifact is shown. Sending recomputes the digest and compares it with the approved one and with the question on screen. Any change (new file, new question, mask edit, fill change, reset) clears the approval, and one approval allows one send. A question that the local review flags as containing private categories blocks sending. Sends can be stopped, time out after 180 seconds, and late responses are dropped. The answer is shown as plain text.
+
+Alternatives: a hosted VLM needs a provider, terms review and a budget the user has not authorised; a browser-side VLM would be a different product (no server step) and is heavier than the redaction models. Consequences: Phase 4's flow, validation and approval binding exist and are tested end to end, but with a local model. Revisit when Samsung chooses a provider: the server adapter is the only part that changes, and provider terms, retention and limits must be checked then.
+
+## D26, 2026-12-04: clean clinical visual theme
+
+Status: accepted. The user chose a "clean clinical" look for the web app. Details are in `DESIGN.md`. The theme changes layout and styling only; control ids, wording of statuses and the processing order are unchanged, so the end-to-end checks still apply.
+
+## D27, 2026-12-04: synthetic doctor's prescriptions
+
+Status: accepted. The user asked for medical prescriptions in the dataset. Public prescription sets either hold cropped words for handwriting recognition or real patient pages, which the project cannot use (AGENTS rule on private data). `packages/pilot/src/prescriptions.ts` (`prescriptions@1`, seed `20261204`) generates 60 full prescription pages with fabricated clinics, prescribers and patients, half in a handwriting-style font and every fifth tilted 3 degrees, each with three paired questions: dose (supported), directions (unsupported) and "Who is this prescription for?" (answer is private and must stay masked). They are rendered to the local dataset folder, not committed. Consequences: the handwriting font depends on the fonts installed (Segoe Print on Windows), so renders are reproducible per machine, not across machines.
+
 ## Future decision template
 
 
