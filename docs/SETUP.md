@@ -58,14 +58,24 @@ Open `http://localhost:5173/benchmark.html`. The fetch command is needed once, b
 
 Method, metrics and current results are in `BENCHMARK.md`. The same revision and visibility rules as the feasibility harness apply.
 
-## Local review app (Phase 2 in progress)
+## Local review app
 
 ```bash
 npm run fetch:handwriting-models --workspace @qavpe/web
 npm run dev --workspace @qavpe/web
 ```
 
-The fetch command downloads two official model archives to the app's `public/models` directory and verifies pinned SHA-256 digests. They are omitted from Git. Open the local URL printed by Vite (usually `http://localhost:5173`). Load models, choose a PNG, JPEG, WebP, or AVIF image, then click **Redact private info**. Review the checked PNG, drag across missed details to add masks, and download it. Printed and handwritten text use the same experimental local path. There is no question, answer, or send action. See `HANDWRITING.md` for evidence and limits.
+The fetch command downloads two official model archives to the app's `public/models` directory and verifies pinned SHA-256 digests. They are omitted from Git. Open the local URL printed by Vite (usually `http://localhost:5173`). Load models, choose a PNG, JPEG, WebP, or AVIF image, then click **Redact private info**. Review the checked PNG, drag across missed details to add masks, and download it. Printed and handwritten text use the same experimental local path. Type a question before redacting to keep only the text it needs. See `HANDWRITING.md` for handwriting evidence and limits.
+
+### Answers from the local model (optional)
+
+Sending needs the local answer server (D25). It uses the evaluation virtual environment from `EVALUATION.md` (Python with `torch`, `transformers` and `Pillow`) and the SmolVLM weights already in the local Hugging Face cache:
+
+```bash
+<eval-venv>/Scripts/python -I apps/answer-server/server.py --preload
+```
+
+It listens on `127.0.0.1:8765`, and the dev server forwards `/api` to it (set `QAVPE_ANSWER_SERVER` to change the address). In the app, after redacting with a question, tick the approval box and click **Send for answer**. Only the checked PNG and that exact question are sent. Without the server, sending fails with a message and nothing else changes. Validation tests: `python -I apps/answer-server/test_server.py`.
 
 The first model load may require roughly 156 MB of downloads on the WASM path, based on the Phase 1 desktop measurement. A browser that cannot load every required stage blocks processing. The app currently has no evaluated support beyond the measured desktop Chromium configuration in `docs/SCOPE.md`.
 
@@ -76,7 +86,8 @@ The first model load may require roughly 156 MB of downloads on the WASM path, b
 | `packages/core` | Shared contracts and pure, environment-independent logic, with tests |
 | `packages/pilot` | Synthetic pilot scenes, seeded stress set, renderer, element scoring, and tests |
 | `apps/feasibility-harness` | Browser research harness: shared local model adapters, Phase 1 feasibility page, component benchmark page |
-| `apps/web` | Local still-image review app, in progress |
+| `apps/web` | Local still-image review app with approval and send, in progress |
+| `apps/answer-server` | Local answer server (SmolVLM-500M) behind `POST /api/answer`, with validation tests |
 | `research/manifests` | Pinned model and dataset manifests |
 | `research/results` | Content-free measured results |
 | `docs` | Project documentation |

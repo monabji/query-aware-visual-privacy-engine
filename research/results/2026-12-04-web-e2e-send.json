@@ -1,0 +1,159 @@
+{
+  "reportVersion": "web-e2e@1",
+  "generatedAt": "2026-12-04T05:46:33.476Z",
+  "revision": "5ef433f-dirty",
+  "browser": "Chrome/158.0.8127.89",
+  "platform": "win32",
+  "url": "http://localhost:5173",
+  "summary": {
+    "pass": 23,
+    "fail": 0,
+    "knownIssue": 0,
+    "skipped": 0
+  },
+  "results": [
+    {
+      "name": "model load failure blocks processing",
+      "outcome": "pass",
+      "ms": 842,
+      "status": "blocked"
+    },
+    {
+      "name": "models load locally",
+      "outcome": "pass",
+      "ms": 114487,
+      "seconds": 114
+    },
+    {
+      "name": "privacy-only redaction masks every private field and passes PNG checks",
+      "outcome": "pass",
+      "ms": 2844,
+      "masks": 10,
+      "privateFields": 6,
+      "chunks": [
+        "IHDR",
+        "IDAT",
+        "IEND"
+      ]
+    },
+    {
+      "name": "question-aware redaction keeps only the answer evidence",
+      "outcome": "pass",
+      "ms": 2093,
+      "masks": 25
+    },
+    {
+      "name": "without minimising, a supported question leaves non-private text visible",
+      "outcome": "pass",
+      "ms": 1979
+    },
+    {
+      "name": "editing the question discards the reviewed image",
+      "outcome": "pass",
+      "ms": 22
+    },
+    {
+      "name": "private data in the question is flagged",
+      "outcome": "pass",
+      "ms": 1946
+    },
+    {
+      "name": "private data in the question blocks sending",
+      "outcome": "pass",
+      "ms": 2
+    },
+    {
+      "name": "sending needs approval, and changing the image withdraws it",
+      "outcome": "pass",
+      "ms": 2771
+    },
+    {
+      "name": "unreachable answer server fails closed with a message",
+      "outcome": "pass",
+      "ms": 158
+    },
+    {
+      "name": "approved send carries exactly the shown image and question",
+      "outcome": "pass",
+      "ms": 2766,
+      "seconds": 2.7,
+      "answerHasExpiryYear": true
+    },
+    {
+      "name": "unsupported question falls back to privacy-only masks",
+      "outcome": "pass",
+      "ms": 2047
+    },
+    {
+      "name": "manual mask adds a checked mask and undo removes it",
+      "outcome": "pass",
+      "ms": 3457
+    },
+    {
+      "name": "smooth fill re-renders and passes its exact check",
+      "outcome": "pass",
+      "ms": 693
+    },
+    {
+      "name": "label rotated 30° still masks private fields",
+      "outcome": "pass",
+      "ms": 6231,
+      "masks": 12,
+      "detected": "date_of_birth, email_address, identifier_number, person_name, phone_number, postal_address, unread_text",
+      "unreadMasked": true
+    },
+    {
+      "name": "label rotated 7° still masks private fields",
+      "outcome": "pass",
+      "ms": 3025,
+      "masks": 10,
+      "detected": "date_of_birth, email_address, identifier_number, person_name, phone_number, postal_address",
+      "unreadMasked": false
+    },
+    {
+      "name": "pilot rotated sticker masks every private field",
+      "outcome": "pass",
+      "ms": 1320,
+      "privateFields": 3
+    },
+    {
+      "name": "unsupported file type is rejected without output",
+      "outcome": "pass",
+      "ms": 34
+    },
+    {
+      "name": "oversized file is rejected without output",
+      "outcome": "pass",
+      "ms": 52
+    },
+    {
+      "name": "corrupt PNG fails closed",
+      "outcome": "pass",
+      "ms": 26
+    },
+    {
+      "name": "changing the file during analysis drops the stale result",
+      "outcome": "pass",
+      "ms": 10960
+    },
+    {
+      "name": "clear session unloads models and removes the artifact",
+      "outcome": "pass",
+      "ms": 65
+    },
+    {
+      "name": "no request carried a body or went to an unexpected host",
+      "outcome": "pass",
+      "ms": 5,
+      "requests": 175,
+      "answerRequests": 2,
+      "approvedSends": 2,
+      "hosts": [
+        "localhost:5173",
+        "huggingface.co",
+        "us.aws.cdn.hf.co",
+        "storage.googleapis.com"
+      ]
+    }
+  ]
+}

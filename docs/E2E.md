@@ -22,6 +22,10 @@
 | No minimising | With minimising off, a supported question leaves non-private text visible |
 | Question edited | Changing the question hides the reviewed image and removes the download link |
 | Private question | An email address in the question is flagged in the question review |
+| Private question blocks sending | With that flagged question, the approval box and send button stay disabled |
+| Approval required and withdrawn | Send is disabled until approval; switching the fill (a new artifact) clears the approval; no answer request is made without approval |
+| Answer server unreachable | With `/api/answer` blocked, sending shows "not reachable", no answer appears, and the approval is used up |
+| Approved send matches the preview | The single request has exactly the fields `image` and `question`, the question equals the one shown, and the image is byte-identical to the preview PNG. Skipped if the answer server is not running |
 | Unsupported question | The app says the question is unsupported and falls back to privacy-only masks |
 | Manual mask | Dragging adds exactly one checked mask over the area, and undo removes it |
 | Smooth fill | The experimental fill re-renders, is not black, and passes its exact check and chunk check |
@@ -30,7 +34,7 @@
 | Unsupported file, oversized file, corrupt PNG | The app rejects each one without producing output |
 | Stale result | Replacing the file during analysis discards the old result and processes the new file |
 | Clear session | Models unload, the file and output are removed, and processing is disabled |
-| Network | No request carried a body, and every request went to the dev server or a declared model host |
+| Network | The only requests with a body are approved POSTs to this origin's `/api/answer`, no more than the number of sends, and every request went to the dev server or a declared model host |
 
 ## Run it
 
@@ -39,7 +43,9 @@ npm run fetch:handwriting-models --workspace @qavpe/web
 npm run dev --workspace @qavpe/web
 ```
 
-Then, in a second terminal:
+To include the approved-send scenario, also start the local answer server (`docs/SETUP.md`); without it that one scenario is reported as skipped.
+
+Then, in another terminal:
 
 ```bash
 npm run e2e --workspace @qavpe/web -- --report research/results/web-e2e.json
@@ -59,6 +65,8 @@ The run exits with code 1 if any scenario fails. A full run takes about 3 minute
 
 On 2026-12-04, all 18 scenarios passed on desktop Chrome 158 (Windows, WASM) in two consecutive runs. The pilot-sticker scenario was added later that day, and all 19 passed. The committed report is `research/results/2026-12-04-web-e2e.json`.
 
+Later on 2026-12-04, four send scenarios were added with the local answer server (D25). All 23 passed in two runs with the server running; report `research/results/2026-12-04-web-e2e-send.json`. In the approved-send check, the request was byte-identical to the preview and the local model read the expiry year correctly.
+
 The first runs found two detector faults on the synthetic label. Both are fixed and covered by unit tests in `packages/core/test/sensitive-patterns.test.ts`:
 
 - **Value on the same row as its label.** OCR returned "Patient:" and the name as separate lines, and listed the label column before the value column. The detector treated the next line in OCR order as the value, so it masked the drug name and left the patient's name and date of birth visible. It now pairs a label with the nearest line to its right on the same printed row. Continuation lines must sit directly below.
@@ -74,5 +82,5 @@ The Phase 1 pilot's 7° rotated sticker was the remaining known leak. Rechecked 
 
 - One synthetic label layout with clean printed text. Passing here does not show that the app finds private data in real photographs. See `EVALUATION.md` for that.
 - One browser on one machine. Other browsers, phones and WebGPU are untested by this runner.
-- The hosted answer path, approval binding and send step do not exist yet (Phase 4), so they are not exercised.
+- The send scenarios use the local answer server (D25), not a hosted provider. The answer itself is not graded; only that it arrives and what was sent.
 - Coverage is sampled on a grid, so a thin unmasked sliver inside a field could pass. The output PNGs saved with `--save` were also inspected by eye.

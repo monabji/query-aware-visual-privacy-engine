@@ -13,8 +13,8 @@ The six-month outline comes from the source worklet and is a planning guide, not
 | 0: Project instructions | Complete | Root `AGENTS.md` and eight canonical Markdown files in `docs/`; based on full chat and 14-slide deck |
 | 1: Scope, research, and browser feasibility | Complete (narrowed scope), 2026-11-06 | Every required stage runs locally on desktop Chromium via WASM; visual grounding infeasible and dropped; faces provisional. See the completion record below and `docs/FEASIBILITY_RESULTS.md` |
 | 2: Local still-image application | In progress, 2026-12-01 | `apps/web` has local model loading, image decode, OCR, sensitive-text/face detection, opaque PNG rendering, and byte checks. End-to-end browser checks pass on desktop Chrome (`docs/E2E.md`, 2026-12-04). Broader device evidence remains open |
-| 3: Query-aware policy and exact preview | In progress, 2026-12-03 | The web app takes a typed question, reviews it locally, keeps only the grounded answer evidence visible for supported field questions (`keep-evidence@1`, D19), reports conflicts with `field-conflict@1`, and shows the exact outgoing question. End-to-end checks cover question review, invalidation on edit and stale results (`docs/E2E.md`). Field-level disclosure approval, destination preview, approval binding, and real-photo evaluation remain open |
-| 4: Hosted VLM answer path | Planned | Requires local sanitizer, checks, and approval gate |
+| 3: Query-aware policy and exact preview | In progress, 2026-12-03 | The web app takes a typed question, reviews it locally, keeps only the grounded answer evidence visible for supported field questions (`keep-evidence@1`, D19), reports conflicts with `field-conflict@1`, and shows the exact outgoing question. End-to-end checks cover question review, invalidation on edit and stale results (`docs/E2E.md`). Approval bound to the exact PNG bytes and question, destination preview, one-send approvals and invalidation on any change are in place and tested (D25, `docs/E2E.md`). Field-level disclosure review and real-photo evaluation remain open |
+| 4: Hosted VLM answer path | In progress, 2026-12-04 | A local stand-in works end to end: `apps/answer-server` runs SmolVLM-500M on this machine behind a validated `POST /api/answer` (D25). Provider selection, terms, credentials and hosted integration evidence remain open |
 | 5: Benchmark and method refinement | Planned; component benchmark and first real-photo run in place, 2026-12-04 | Synthetic stress-set component comparison measured (`docs/BENCHMARK.md`). First real-photo run on 792 public images with a local VLM and CLIP (`docs/EVALUATION.md`, D23): masks change 32–53% of answers on masked images, over-redaction and object-level coverage are open. Grouped splits and the final comparison with the hosted model still require Phase 4 |
 | 6: Research package and supported release | Planned | Requires held-out evidence and documented limitations |
 | Extensions: Voice, video, wrappers | Deferred | Separate feasibility and authorization/scope decisions after the core gates |
@@ -130,6 +130,23 @@ Month 1: Phase 1. Month 2: Phase 2 and ongoing annotation. Month 3: Phases 3–4
 For each phase update, record date, status, deliverable paths, relevant code/config revisions, checks actually performed, observations, unresolved issues, and the next dependent action. Keep records free of user images, questions, answers, private OCR, or content hashes. Do not mark complete merely because time ran out.
 
 ## Completion records
+
+### Approved send to a local answer server, 2026-12-04 (supports Phases 3 and 4)
+
+- **Deliverables:**
+  - local answer server with request validation (`apps/answer-server/server.py`) and its unit tests (`test_server.py`);
+  - approval, send, stop and answer display in `apps/web`, with the egress guard kept for every other request;
+  - four new end-to-end scenarios (`docs/E2E.md`);
+  - clean clinical theme (`docs/DESIGN.md`, D26);
+  - decisions D25 to D27.
+- **Checks performed:** 
+  - 23 end-to-end scenarios on desktop Chrome 158 (Windows, WASM) with the answer server running, all passing in two runs (`research/results/2026-12-04-web-e2e-send.json`, code at `5ef433f`; "-dirty" there marks only uncommitted docs);
+  - the sent request was compared with the preview: exactly `image` and `question`, the shown question, and byte-identical PNG; 2 answer requests for 2 approved sends, and no other request carried a body;
+  - answer-server validation tests (6), workspace typecheck, and the core and pilot Vitest suites (76 and 32 tests).
+- **Observations:** on a synthetic printed prescription, with only the dose line kept visible, the local model answered the dose correctly in about 2 seconds on CPU.
+- **Unresolved:** the answering model is a small local stand-in, not a hosted provider; no provider terms, credentials, rate limits or retention have been checked; answer quality on minimised real photos is unmeasured.
+- **Next dependent action:** pick a hosted provider with Samsung, then swap the server adapter and repeat these checks.
+
 
 ### Web app end-to-end checks, 2026-12-04 (supports Phases 2 and 3)
 

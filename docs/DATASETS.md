@@ -28,6 +28,12 @@ Selections are seeded (`20261203`) and stored next to the data as file lists (`s
 
 Only the test split is used for evaluation. Train and validation splits may be used for development and threshold tuning, never for reported results.
 
+## Synthetic prescriptions
+
+`packages/pilot/src/prescriptions.ts` (`prescriptions@1`, seed `20261204`, D27) generates 60 full prescription pages: clinic header, prescriber, patient name, date of birth, address, phone and patient ID, two to four medicines with dose and directions, and a signature. Odd-numbered pages use a handwriting-style font and every fifth page is tilted 3 degrees. Every value is invented; phones use the UK Ofcom drama ranges. Each page has three questions: the dose (a supported field), the directions (unsupported) and "Who is this prescription for?", whose answer is private and must stay masked. The pages are rendered in the browser to the local dataset folder with a `questions.csv` and field roles; they are not committed.
+
+Public prescription datasets were reviewed first (RxHandBD and the Doctor's Handwritten Prescription BD set on Mendeley Data, an IEEE DataPort prescription set, a Roboflow handwriting set, and `lance-format/handwriting-ocr` on Hugging Face). They hold cropped words for handwriting recognition or pages from real patients, so none was downloaded.
+
 ## Handling rules
 
 - Never commit images, annotations derived from images, OCR text or model answers to Git. Reports contain ids, categories and counts only, as in `research/results/`.
