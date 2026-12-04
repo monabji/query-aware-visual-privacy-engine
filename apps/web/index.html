@@ -5,47 +5,84 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://*.huggingface.co https://storage.googleapis.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
     <title>Visual privacy review</title>
   </head>
   <body>
-    <main>
-      <header>
-        <h1>Mask private details</h1>
-      </header>
-      <section aria-labelledby="models-title">
-        <h2 id="models-title">1. Load models</h2>
-        <p>Analysis runs in your browser.</p>
-        <button id="load" type="button">Load models</button>
-        <p id="model-status" role="status" aria-live="polite">Models are not loaded.</p>
-      </section>
-      <section aria-labelledby="input-title">
-        <h2 id="input-title">2. Choose an image</h2>
-        <label for="file">Image (PNG, JPEG, WebP, or AVIF; max 20 MB)</label>
-        <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/avif" />
-        <label for="question">Question about the image (optional)</label>
-        <textarea id="question" rows="2" maxlength="500" placeholder="e.g. What is the expiry date?" aria-describedby="question-help"></textarea>
-        <p id="question-help" class="hint">Checked on this device. Supported for now: expiry date, manufacture date, batch or lot number, and strength.</p>
-        <label class="check"><input id="minimize" type="checkbox" checked /> Also hide text the question does not need</label>
-        <label for="fill">Mask style</label>
-        <select id="fill" aria-describedby="fill-help"><option value="opaque" selected>Solid black (recommended)</option><option value="smooth">Smooth fill (experimental)</option></select>
-        <p id="fill-help" class="hint">Smooth fill blends hidden areas into their surroundings. It hides the same pixels but makes edits less obvious; it is an experiment.</p>
-        <div class="actions"><button id="analyze" type="button" disabled>Redact private info</button><button id="cancel" type="button">Clear session</button></div>
-        <p id="status" role="status" aria-live="polite"></p>
-      </section>
-      <section id="preview-section" aria-labelledby="preview-title" hidden>
-        <h2 id="preview-title">3. Review the redacted image</h2>
-        <div class="preview-wrap"><img id="preview" alt="Redacted PNG prepared locally" /><canvas id="mask-overlay" aria-label="Drag to mask another area"></canvas></div>
-        <p>Drag over anything the detector missed to add a black mask.</p>
-        <div class="actions"><button id="undo-mask" type="button" disabled>Undo last mask</button><a id="preview-link" target="_blank" rel="noopener noreferrer">Open full size</a><a id="download" download="redacted-image.png">Download redacted PNG</a></div>
-        <p id="summary"></p>
-        <p id="query-review" class="review" hidden></p>
-        <div id="outgoing" class="outgoing" hidden>
-          <h3>Outgoing question</h3>
-          <p id="outgoing-question"></p>
-          <p class="hint">This exact question and the image above are what would be sent. No answer provider is connected, so nothing is sent.</p>
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" /><path class="brand-cut" d="M8 11h8v3H8z" /></svg>
+        <div>
+          <p class="brand-name">PRISM</p>
+          <p class="brand-sub">Query-aware visual privacy</p>
         </div>
-        <p class="warning">Check every part of the image. Detection can miss private details and medical context. Sending is disabled.</p>
-      </section>
+      </div>
+      <p class="badge"><span class="dot" aria-hidden="true"></span>Analysis runs on this device</p>
+    </header>
+
+    <main class="layout">
+      <div class="column">
+        <h1>Ask about an image without sharing private details</h1>
+        <p class="lede">Private text and faces are found and covered in your browser. You check the result, then decide whether to send it for an answer.</p>
+
+        <section class="card" aria-labelledby="models-title">
+          <div class="card-head"><span class="step" aria-hidden="true">1</span><h2 id="models-title">Load models</h2></div>
+          <p class="hint">Downloaded once, then run locally. Your images are never uploaded for analysis.</p>
+          <div class="actions"><button id="load" type="button">Load models</button></div>
+          <p id="model-status" class="status" role="status" aria-live="polite">Models are not loaded.</p>
+        </section>
+
+        <section class="card" aria-labelledby="input-title">
+          <div class="card-head"><span class="step" aria-hidden="true">2</span><h2 id="input-title">Choose an image and ask</h2></div>
+          <label for="file">Image</label>
+          <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/avif" aria-describedby="file-help" />
+          <p id="file-help" class="hint">PNG, JPEG, WebP or AVIF, up to 20 MB.</p>
+          <label for="question">Question about the image <span class="optional">optional</span></label>
+          <textarea id="question" rows="2" maxlength="500" placeholder="e.g. What is the dose of Amoxicillin?" aria-describedby="question-help"></textarea>
+          <p id="question-help" class="hint">Checked on this device. Best supported: expiry date, manufacture date, batch or lot number, and dose or strength.</p>
+          <label class="check"><input id="minimize" type="checkbox" checked /> Also hide text the question does not need</label>
+          <label for="fill">Mask style</label>
+          <select id="fill" aria-describedby="fill-help"><option value="opaque" selected>Solid black (recommended)</option><option value="smooth">Smooth fill (experimental)</option></select>
+          <p id="fill-help" class="hint">Smooth fill hides the same pixels but makes edits less obvious.</p>
+          <div class="actions"><button id="analyze" type="button" disabled>Redact private info</button><button id="cancel" type="button" class="secondary">Clear session</button></div>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <div class="column workspace">
+        <section id="empty-state" class="card empty" aria-hidden="true">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="48" height="40" rx="4" /><rect class="bar" x="16" y="22" width="22" height="5" /><rect class="line" x="16" y="32" width="32" height="3" /><rect class="bar" x="16" y="40" width="14" height="5" /></svg>
+          <p>The redacted image appears here for review.</p>
+        </section>
+
+        <section id="preview-section" class="card" aria-labelledby="preview-title" hidden>
+          <div class="card-head"><span class="step" aria-hidden="true">3</span><h2 id="preview-title">Review the redacted image</h2></div>
+          <div class="preview-wrap"><img id="preview" alt="Redacted PNG prepared locally" /><canvas id="mask-overlay" aria-label="Drag to mask another area"></canvas></div>
+          <p class="hint">Drag over anything the detector missed to add a black mask.</p>
+          <div class="actions"><button id="undo-mask" type="button" class="secondary" disabled>Undo last mask</button><a id="preview-link" class="link" target="_blank" rel="noopener noreferrer">Open full size</a><a id="download" class="link" download="redacted-image.png">Download PNG</a></div>
+          <p id="summary" class="summary"></p>
+          <p id="query-review" class="review" hidden></p>
+          <p class="warning">Check every part of the image. Detection can miss private details and medical context. Nothing is sent until you approve it below.</p>
+
+          <div id="outgoing" class="outgoing" hidden>
+            <div class="card-head"><span class="step" aria-hidden="true">4</span><h3>Send for an answer</h3></div>
+            <dl class="request">
+              <dt>Destination</dt><dd id="destination">Local model on this laptop (SmolVLM-500M)</dd>
+              <dt>Question</dt><dd id="outgoing-question"></dd>
+              <dt>Image</dt><dd>The redacted PNG above, exactly as shown</dd>
+            </dl>
+            <p id="send-blocked" class="review conflict" hidden></p>
+            <label class="check approve"><input id="approve" type="checkbox" /> I checked this image and question and approve sending them</label>
+            <div class="actions"><button id="send" type="button" disabled>Send for answer</button><button id="stop-send" type="button" class="secondary" hidden>Stop</button></div>
+            <p id="send-status" class="status" role="status" aria-live="polite"></p>
+            <div id="answer-box" class="answer" hidden>
+              <h4>Answer</h4>
+              <p id="answer"></p>
+              <p id="answer-meta" class="hint"></p>
+            </div>
+          </div>
+        </section>
+      </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

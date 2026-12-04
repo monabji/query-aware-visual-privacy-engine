@@ -23,8 +23,13 @@ import { decodeImageFile, InputError } from "../../feasibility-harness/src/pipel
 import { checkArtifact, encodePng, renderMasked, type MaskFill } from "../../feasibility-harness/src/pipeline/clean-artifact.js";
 import { PaddleOcrAdapter } from "../../feasibility-harness/src/adapters/ocr-paddle.js";
 
-// Only model assets may leave the browser. There is no image submission path.
+// The only content path is sendApproved() below, which posts one approved
+// artifact and question to this origin's /api/answer (D25). Every other
+// request that carries a body is refused by the guard.
+const nativeFetch = window.fetch.bind(window);
 installEgressGuard();
+const ANSWER_PATH = "/api/answer";
+const SEND_TIMEOUT_MS = 180_000;
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -51,7 +56,15 @@ const ui = {
   fill: element<HTMLSelectElement>("fill"),
   queryReview: element<HTMLParagraphElement>("query-review"),
   outgoing: element<HTMLDivElement>("outgoing"),
-  outgoingQuestion: element<HTMLParagraphElement>("outgoing-question"),
+  outgoingQuestion: element<HTMLElement>("outgoing-question"),
+  sendBlocked: element<HTMLParagraphElement>("send-blocked"),
+  approve: element<HTMLInputElement>("approve"),
+  send: element<HTMLButtonElement>("send"),
+  stopSend: element<HTMLButtonElement>("stop-send"),
+  sendStatus: element<HTMLParagraphElement>("send-status"),
+  answerBox: element<HTMLDivElement>("answer-box"),
+  answer: element<HTMLParagraphElement>("answer"),
+  answerMeta: element<HTMLParagraphElement>("answer-meta"),
 };
 
 type Models = { ocr: PaddleOcrAdapter; ner: BertNerAdapter; faces: MediaPipeFaceAdapter };
@@ -66,6 +79,34 @@ let autoCategories: string[] = [];
 let unreadCount = 0;
 let manualBoxes: Box[] = [];
 let dragStart: { x: number; y: number } | null = null;
+
+/** The exact request shown for approval. The digest binds the PNG bytes to the question. */
+type Outgoing = { readonly bytes: Uint8Array; readonly question: string; readonly digest: string; readonly blocked: string | null };
+let outgoing: Outgoing | null = null;
+let approvedDigest: string | null = null;
+let sendController: AbortController | null = null;
+let sendToken = 0;
+
+async function requestDigest(bytes: Uint8Array, question: string): Promise<string> {
+  const text = new TextEncoder().encode(question);
+  const joined = new Uint8Array(text.length + 1 + bytes.length);
+  joined.set(text, 0);
+  joined.set(bytes, text.length + 1);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", joined));
+  return Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function base64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+function stopSending(): void {
+  sendToken += 1;
+  sendController?.abort();
+  sendController = null;
+}
 
 /** Query review for the current artifact. Notes name categories and fields, never OCR text. */
 type QueryReview = { question: string; notes: string[]; evidence: Region[] };
@@ -130,6 +171,16 @@ function showQueryReview(plan: MaskPlan): void {
 }
 
 function clearArtifact(): void {
+  stopSending();
+  outgoing = null;
+  approvedDigest = null;
+  ui.approve.checked = false;
+  ui.sendBlocked.hidden = true;
+  ui.sendStatus.textContent = "";
+  ui.answer.textContent = "";
+  ui.answerMeta.textContent = "";
+  ui.answerBox.hidden = true;
+  ui.stopSend.hidden = true;
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   previewUrl = null;
   ui.preview.removeAttribute("src");
@@ -159,6 +210,9 @@ function refreshControls(): void {
   ui.load.disabled = busy || models !== null;
   ui.analyze.disabled = busy || models === null || !ui.file.files?.length;
   ui.undo.disabled = busy || manualBoxes.length === 0;
+  const sending = sendController !== null;
+  ui.approve.disabled = busy || sending || !outgoing || outgoing.blocked !== null;
+  ui.send.disabled = busy || sending || !outgoing || outgoing.blocked !== null || approvedDigest !== outgoing.digest;
 }
 
 function invalidate(message: string): void {
@@ -215,7 +269,22 @@ async function renderCurrent(current: number): Promise<void> {
   const check = await checkArtifact(artifact, plan, fill);
   if (current !== generation) return;
   if (!check.passed) throw new Error("OUTPUT_CHECK_FAILED");
+  const request = queryReview ? { question: queryReview.question, digest: await requestDigest(artifact.bytes, queryReview.question) } : null;
+  if (current !== generation) return;
   clearArtifact();
+  if (request) {
+    const privateInQuestion = reviewQuestion(request.question).categories;
+    outgoing = {
+      bytes: artifact.bytes,
+      question: request.question,
+      digest: request.digest,
+      blocked: privateInQuestion.length > 0
+        ? `Sending is blocked because the question appears to contain: ${privateInQuestion.map(readable).join(", ")}. Remove it and redact again.`
+        : null,
+    };
+    ui.sendBlocked.textContent = outgoing.blocked ?? "";
+    ui.sendBlocked.hidden = outgoing.blocked === null;
+  }
   previewUrl = URL.createObjectURL(new Blob([artifact.bytes], { type: "image/png" }));
   ui.preview.src = previewUrl;
   ui.previewLink.href = previewUrl;
@@ -226,8 +295,90 @@ async function renderCurrent(current: number): Promise<void> {
   ui.previewSection.hidden = false;
   showQueryReview(plan);
   ui.summary.textContent = `${plan.boxes.length} masks applied. Detected: ${autoCategories.join(", ") || "none"}.${unreadCount ? " Unread text was masked." : ""}${manualBoxes.length ? ` ${manualBoxes.length} added by you.` : ""}${fill === "smooth" ? " Masks use the experimental smooth fill; look closely, edits are less obvious." : ""}`;
-  ui.status.textContent = "Redacted image ready. Review every part before downloading.";
+  ui.status.textContent = outgoing
+    ? "Redacted image ready. Review every part, then approve sending if it looks right."
+    : "Redacted image ready. Review every part before downloading.";
+  refreshControls();
 }
+
+ui.approve.addEventListener("change", () => {
+  approvedDigest = ui.approve.checked && outgoing && outgoing.blocked === null ? outgoing.digest : null;
+  refreshControls();
+});
+
+const SEND_ERRORS: Record<string, string> = {
+  NOT_PNG: "The server refused the image format.",
+  DISALLOWED_CHUNK: "The server refused the PNG because it carried extra data.",
+  BAD_QUESTION: "The server refused the question.",
+  BAD_DIMENSIONS: "The image is too large for the answer server.",
+  MODEL_FAILED: "The local model failed to answer.",
+};
+
+async function sendApproved(): Promise<void> {
+  const request = outgoing;
+  if (!request || request.blocked || sendController || busy) return;
+  // Re-derive the binding from what is on screen; any mismatch blocks the send.
+  const digest = await requestDigest(request.bytes, request.question);
+  if (request !== outgoing || approvedDigest !== request.digest || digest !== request.digest || ui.question.value.trim() !== request.question) {
+    approvedDigest = null;
+    ui.approve.checked = false;
+    ui.sendStatus.textContent = "The image or question changed after approval. Nothing was sent; review and approve again.";
+    refreshControls();
+    return;
+  }
+  // One approval allows one send.
+  approvedDigest = null;
+  ui.approve.checked = false;
+  const token = ++sendToken;
+  const controller = new AbortController();
+  sendController = controller;
+  const timer = window.setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
+  ui.answerBox.hidden = true;
+  ui.stopSend.hidden = false;
+  ui.sendStatus.textContent = "Sending the approved image and question to the local model…";
+  refreshControls();
+  const started = performance.now();
+  try {
+    const response = await nativeFetch(ANSWER_PATH, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: base64(request.bytes), question: request.question }),
+      signal: controller.signal,
+      cache: "no-store",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+    });
+    const body: unknown = await response.json().catch(() => null);
+    if (token !== sendToken) return;
+    const result = body && typeof body === "object" ? body as Record<string, unknown> : {};
+    if (!response.ok || typeof result.answer !== "string") {
+      const code = typeof result.error === "string" ? result.error : "";
+      ui.sendStatus.textContent = SEND_ERRORS[code] ?? "The local answer server is not reachable. Start it (see docs/SETUP.md) and send again.";
+      return;
+    }
+    ui.answer.textContent = result.answer || "(The model returned an empty answer.)";
+    ui.answerMeta.textContent = `Local SmolVLM-500M, ${((performance.now() - started) / 1000).toFixed(1)} s. Small models can be wrong; check the answer against the image.`;
+    ui.answerBox.hidden = false;
+    ui.sendStatus.textContent = "Answer received. Nothing is stored.";
+  } catch {
+    if (token === sendToken) {
+      ui.sendStatus.textContent = controller.signal.aborted ? "Stopped. No answer was shown." : "The local answer server is not reachable. Start it (see docs/SETUP.md) and send again.";
+    }
+  } finally {
+    window.clearTimeout(timer);
+    if (token === sendToken) {
+      sendController = null;
+      ui.stopSend.hidden = true;
+      refreshControls();
+    }
+  }
+}
+
+ui.send.addEventListener("click", () => void sendApproved());
+ui.stopSend.addEventListener("click", () => {
+  if (!sendController) return;
+  sendController.abort();
+});
 
 ui.file.addEventListener("change", () => invalidate(""));
 // The reviewed image and question form one request; changing either discards it.
