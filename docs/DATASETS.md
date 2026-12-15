@@ -34,6 +34,23 @@ Only the test split is used for evaluation. Train and validation splits may be u
 
 Public prescription datasets were reviewed first (RxHandBD and the Doctor's Handwritten Prescription BD set on Mendeley Data, an IEEE DataPort prescription set, a Roboflow handwriting set, and `lance-format/handwriting-ocr` on Hugging Face). They hold cropped words for handwriting recognition or pages from real patients, so none was downloaded.
 
+## Global candidates (searched 2026-12-16, not acquired)
+
+A search for public datasets beyond VizWiz-Priv and CORD, focused on what the current data cannot test: unblurred private content, object-level masks, reference answers, text-removal ground truth and medicine packaging. None was downloaded: each needs its licence checked on the official page, and this machine had about 1 GB of free disk on the search date.
+
+| Dataset | What it adds | Access as reported (verify before use) |
+| --- | --- | --- |
+| BIV-Priv-Seg (Penn State / CU Boulder, [arXiv 2407.18243](https://arxiv.org/abs/2407.18243)); BIV-Priv ([project page](https://home.cs.colorado.edu/~DrG/VisualPrivacy/BIV-Priv)) | 1,028 photos by blind participants with segmentation of every instance of 16 private object categories. The private objects are props, so the images are **not blurred** and contain no real personal data. Best match for object-level coverage and leakage tests on real photos | Via vizwiz.org object localization; licence not stated in the search results |
+| VISPR (Orekondy et al., ICCV 2017) | About 22k Flickr photos with 68 privacy attributes; image-level labels, used by most privacy-VLM benchmarks | Licence and region annotations to check |
+| PrivBench, PrivBench-H, PrivTune ([arXiv 2405.17423](https://arxiv.org/abs/2405.17423), [GitHub](https://github.com/laurenssam/Privacy-Aware-Visual-Language-Models)) | Compact benchmarks of 8 GDPR-aligned privacy categories, for testing whether a VLM recognises private content | CC BY-NC 4.0 per the repository |
+| De-identified DocVQA, FUNSD and RVL-CDIP subsets ([EMNLP 2024](https://aclanthology.org/2024.emnlp-main.1198.pdf)) | Document images whose PII was replaced with realistic synthetic values, with DocVQA's extractive questions and **reference answers**. Allows question-aware minimisation to be scored for correctness, not only agreement | Released by the authors; terms to check |
+| SCUT-EnsText | 3,562 real scene-text images (2,749 train, 813 test) with hand-made text-removed ground truth. The standard benchmark for text-erasure quality, so a learned fill can be compared with published numbers | Academic use; check terms |
+| Roboflow pharmaceutical packaging set (described in a [Roboflow article](https://blog.roboflow.com/ocr-lot-code-and-expiry-date-verification/)) | 1,716 packaging photos with boxes for the product name and the batch/expiry strip, which are the app's supported fields | Roboflow Universe licence to check |
+| Mobile-Captured Drug Packs ([Mendeley Data](https://data.mendeley.com/datasets/bsmy5jjysy)); Italian OTC medicines ([Hugging Face](https://huggingface.co/datasets/mennox/Italian-OTC-medicines)) | Phone photos of medicine packs; extra real medicine-label images for the supported question types | Licence to check; no field annotations confirmed |
+| Rosheta ([arXiv 2612.11437](https://arxiv.org/pdf/2612.11437)) | 2,000 redacted photos of handwritten Egyptian prescriptions with a VLM reading benchmark | Research-only agreement |
+
+Recommended order if disk space and approval allow: BIV-Priv-Seg first (real, unblurred, object masks), then de-identified DocVQA (reference answers), then SCUT-EnsText (only if learned inpainting is pursued).
+
 ## Handling rules
 
 - Never commit images, annotations derived from images, OCR text or model answers to Git. Reports contain ids, categories and counts only, as in `research/results/`.

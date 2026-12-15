@@ -131,6 +131,15 @@ For each phase update, record date, status, deliverable paths, relevant code/con
 
 ## Completion records
 
+### Inpainting benchmark, 2026-12-16 (supports Phase 5 and the inpainting extension)
+
+- Status: measured; inpainting extension gate partly met (leakage probes and comparison with standard approaches done; learned inpainting not measured).
+- Deliverables: `research/eval/inpaint_methods.py`, `research/eval/inpaint_bench.py`, `research/eval/test_inpaint_methods.py`, `docs/INPAINTING.md`, `research/results/2026-12-16-inpaint-benchmark.json`, D28.
+- Checks performed: 6/6 method tests (only masked pixels change; fills ignore hidden pixels; blur and pixelation do not; deblur attack sharpens). Benchmark on 60 synthetic prescriptions (360 private fields with known text) and 30 VizWiz-Priv photos, 8 methods plus 2 deblur attacks, RapidOCR and SmolVLM attackers, a dictionary re-identification attack, CLIP similarity, dose and directions answers.
+- Observations: every method stops generic OCR and the answer model; blur and pixelation are re-identified on 77–99 % of fields by a dictionary attack (chance 2.1 %); smooth fill, Telea and NS are as private as black and answered dose questions on 86.7 % of pages against 81.7 % for black (not significant).
+- Unresolved: LaMa weights not approved for download; masks were ground truth, so detection misses are outside these numbers; one small answer model.
+- Next: LaMa (if approved) with phantom-text and factual-distortion checks; repeat on BIV-Priv-Seg once acquired.
+
 ### Approved send to a local answer server, 2026-12-04 (supports Phases 3 and 4)
 
 - **Deliverables:**

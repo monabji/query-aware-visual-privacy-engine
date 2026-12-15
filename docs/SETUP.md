@@ -88,6 +88,7 @@ The first model load may require roughly 156 MB of downloads on the WASM path, b
 | `apps/feasibility-harness` | Browser research harness: shared local model adapters, Phase 1 feasibility page, component benchmark page |
 | `apps/web` | Local still-image review app with approval and send, in progress |
 | `apps/answer-server` | Local answer server (SmolVLM-500M) behind `POST /api/answer`, with validation tests |
+| `research/eval` | Offline evaluation scripts (real-photo scoring, inpainting benchmark in `INPAINTING.md`; the benchmark also needs `opencv-python-headless` and `rapidocr_onnxruntime` in the evaluation virtual environment) |
 | `research/manifests` | Pinned model and dataset manifests |
 | `research/results` | Content-free measured results |
 | `docs` | Project documentation |
