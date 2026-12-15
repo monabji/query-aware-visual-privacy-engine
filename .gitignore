@@ -27,3 +27,4 @@ research/private/
 
 # Downloaded handwriting model binaries are fetched and hash-checked locally.
 apps/web/public/models/*.tar
+__pycache__/
