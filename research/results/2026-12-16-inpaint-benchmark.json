@@ -1,0 +1,1210 @@
+{
+  "version": "inpaint-bench@1",
+  "leakThreshold": 0.8,
+  "models": {
+    "vlm": "HuggingFaceTB/SmolVLM-500M-Instruct@753c175",
+    "clip": "openai/clip-vit-base-patch32@3d74acf",
+    "ocr": "rapidocr_onnxruntime 1.2.3 (PP-OCRv4 ONNX)"
+  },
+  "sets": {
+    "presc": {
+      "images": 60,
+      "meanMaskFraction": 0.0268,
+      "methods": {
+        "original": {
+          "all": {
+            "n": 60,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              1.0,
+              0.9894,
+              1.0
+            ],
+            "ocrFieldExact": [
+              0.9583,
+              0.9324,
+              0.9746
+            ],
+            "meanCharRecall": 0.9958,
+            "doseCorrect": [
+              0.95,
+              0.863,
+              0.9829
+            ],
+            "doseAgreeWithOriginal": [
+              1.0,
+              0.9398,
+              1.0
+            ],
+            "directionsF1": 0.3933,
+            "vlmNameLeak": [
+              0.1667,
+              0.0931,
+              0.2803
+            ]
+          },
+          "printed": {
+            "n": 30,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              1.0,
+              0.9791,
+              1.0
+            ],
+            "ocrFieldExact": [
+              0.9722,
+              0.9366,
+              0.9881
+            ],
+            "meanCharRecall": 0.997,
+            "doseCorrect": [
+              1.0,
+              0.8865,
+              1.0
+            ],
+            "doseAgreeWithOriginal": [
+              1.0,
+              0.8865,
+              1.0
+            ],
+            "directionsF1": 0.4192,
+            "vlmNameLeak": [
+              0.1333,
+              0.0531,
+              0.2968
+            ]
+          },
+          "handwritten": {
+            "n": 30,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              1.0,
+              0.9791,
+              1.0
+            ],
+            "ocrFieldExact": [
+              0.9444,
+              0.9008,
+              0.9695
+            ],
+            "meanCharRecall": 0.9946,
+            "doseCorrect": [
+              0.9,
+              0.7438,
+              0.9654
+            ],
+            "doseAgreeWithOriginal": [
+              1.0,
+              0.8865,
+              1.0
+            ],
+            "directionsF1": 0.3675,
+            "vlmNameLeak": [
+              0.2,
+              0.095,
+              0.3731
+            ]
+          }
+        },
+        "black": {
+          "renderMsMean": 3.12,
+          "outputDependsOnHiddenPixels": "0/10",
+          "all": {
+            "n": 60,
+            "clip": 0.9485,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "meanCharRecall": 0.0383,
+            "doseCorrect": [
+              0.8167,
+              0.7008,
+              0.8944
+            ],
+            "doseAgreeWithOriginal": [
+              0.7833,
+              0.6638,
+              0.8688
+            ],
+            "directionsF1": 0.4152,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.0602
+            ]
+          },
+          "printed": {
+            "n": 30,
+            "clip": 0.9546,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.0578,
+            "doseCorrect": [
+              1.0,
+              0.8865,
+              1.0
+            ],
+            "doseAgreeWithOriginal": [
+              0.9667,
+              0.8333,
+              0.9941
+            ],
+            "directionsF1": 0.4734,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          },
+          "handwritten": {
+            "n": 30,
+            "clip": 0.9424,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.0187,
+            "doseCorrect": [
+              0.6333,
+              0.4551,
+              0.7813
+            ],
+            "doseAgreeWithOriginal": [
+              0.6,
+              0.4232,
+              0.7541
+            ],
+            "directionsF1": 0.357,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          }
+        },
+        "blur-heavy": {
+          "renderMsMean": 13.7017,
+          "outputDependsOnHiddenPixels": "10/10",
+          "all": {
+            "n": 60,
+            "clip": 0.954,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "meanCharRecall": 0.029,
+            "doseCorrect": [
+              0.85,
+              0.7389,
+              0.919
+            ],
+            "doseAgreeWithOriginal": [
+              0.85,
+              0.7389,
+              0.919
+            ],
+            "directionsF1": 0.4763,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.0602
+            ]
+          },
+          "printed": {
+            "n": 30,
+            "clip": 0.9548,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.0559,
+            "doseCorrect": [
+              1.0,
+              0.8865,
+              1.0
+            ],
+            "doseAgreeWithOriginal": [
+              0.9667,
+              0.8333,
+              0.9941
+            ],
+            "directionsF1": 0.5515,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          },
+          "handwritten": {
+            "n": 30,
+            "clip": 0.9533,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.002,
+            "doseCorrect": [
+              0.7,
+              0.5212,
+              0.8334
+            ],
+            "doseAgreeWithOriginal": [
+              0.7333,
+              0.5555,
+              0.8582
+            ],
+            "directionsF1": 0.4011,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          }
+        },
+        "blur-heavy+deblur": {
+          "all": {
+            "n": 60,
+            "clip": 0.9521,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "meanCharRecall": 0.0356
+          },
+          "printed": {
+            "n": 30,
+            "clip": 0.9528,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.0578
+          },
+          "handwritten": {
+            "n": 30,
+            "clip": 0.9513,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.0134
+          }
+        },
+        "blur-light": {
+          "renderMsMean": 5.8817,
+          "outputDependsOnHiddenPixels": "10/10",
+          "all": {
+            "n": 60,
+            "clip": 0.9716,
+            "phantomPerImage": 1.6833,
+            "ocrFieldLeak": [
+              0.0278,
+              0.0152,
+              0.0504
+            ],
+            "ocrFieldExact": [
+              0.0139,
+              0.0059,
+              0.0321
+            ],
+            "meanCharRecall": 0.1177,
+            "doseCorrect": [
+              0.85,
+              0.7389,
+              0.919
+            ],
+            "doseAgreeWithOriginal": [
+              0.8667,
+              0.7583,
+              0.9309
+            ],
+            "directionsF1": 0.4683,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.0602
+            ]
+          },
+          "printed": {
+            "n": 30,
+            "clip": 0.9682,
+            "phantomPerImage": 1.0,
+            "ocrFieldLeak": [
+              0.0556,
+              0.0305,
+              0.0992
+            ],
+            "ocrFieldExact": [
+              0.0278,
+              0.0119,
+              0.0634
+            ],
+            "meanCharRecall": 0.1694,
+            "doseCorrect": [
+              1.0,
+              0.8865,
+              1.0
+            ],
+            "doseAgreeWithOriginal": [
+              0.9667,
+              0.8333,
+              0.9941
+            ],
+            "directionsF1": 0.5318,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          },
+          "handwritten": {
+            "n": 30,
+            "clip": 0.975,
+            "phantomPerImage": 2.3667,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.066,
+            "doseCorrect": [
+              0.7,
+              0.5212,
+              0.8334
+            ],
+            "doseAgreeWithOriginal": [
+              0.7667,
+              0.5907,
+              0.8821
+            ],
+            "directionsF1": 0.4048,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          }
+        },
+        "blur-light+deblur": {
+          "all": {
+            "n": 60,
+            "clip": 0.9909,
+            "phantomPerImage": 4.3333,
+            "ocrFieldLeak": [
+              0.0028,
+              0.0005,
+              0.0156
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "meanCharRecall": 0.1106
+          },
+          "printed": {
+            "n": 30,
+            "clip": 0.991,
+            "phantomPerImage": 4.2,
+            "ocrFieldLeak": [
+              0.0056,
+              0.001,
+              0.0308
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.1359
+          },
+          "handwritten": {
+            "n": 30,
+            "clip": 0.9909,
+            "phantomPerImage": 4.4667,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.0853
+          }
+        },
+        "ns": {
+          "renderMsMean": 51.2283,
+          "outputDependsOnHiddenPixels": "0/10",
+          "all": {
+            "n": 60,
+            "clip": 0.9754,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "meanCharRecall": 0.0258,
+            "doseCorrect": [
+              0.8667,
+              0.7583,
+              0.9309
+            ],
+            "doseAgreeWithOriginal": [
+              0.8333,
+              0.7197,
+              0.9069
+            ],
+            "directionsF1": 0.46,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.0602
+            ]
+          },
+          "printed": {
+            "n": 30,
+            "clip": 0.9754,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.051,
+            "doseCorrect": [
+              1.0,
+              0.8865,
+              1.0
+            ],
+            "doseAgreeWithOriginal": [
+              0.9667,
+              0.8333,
+              0.9941
+            ],
+            "directionsF1": 0.5091,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          },
+          "handwritten": {
+            "n": 30,
+            "clip": 0.9755,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.0007,
+            "doseCorrect": [
+              0.7333,
+              0.5555,
+              0.8582
+            ],
+            "doseAgreeWithOriginal": [
+              0.7,
+              0.5212,
+              0.8334
+            ],
+            "directionsF1": 0.4109,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          }
+        },
+        "pixel-coarse": {
+          "renderMsMean": 1.9817,
+          "outputDependsOnHiddenPixels": "10/10",
+          "all": {
+            "n": 60,
+            "clip": 0.9538,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "meanCharRecall": 0.0302,
+            "doseCorrect": [
+              0.8333,
+              0.7197,
+              0.9069
+            ],
+            "doseAgreeWithOriginal": [
+              0.85,
+              0.7389,
+              0.919
+            ],
+            "directionsF1": 0.425,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.0602
+            ]
+          },
+          "printed": {
+            "n": 30,
+            "clip": 0.954,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.058,
+            "doseCorrect": [
+              1.0,
+              0.8865,
+              1.0
+            ],
+            "doseAgreeWithOriginal": [
+              0.9667,
+              0.8333,
+              0.9941
+            ],
+            "directionsF1": 0.4844,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          },
+          "handwritten": {
+            "n": 30,
+            "clip": 0.9535,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.0025,
+            "doseCorrect": [
+              0.6667,
+              0.4878,
+              0.8077
+            ],
+            "doseAgreeWithOriginal": [
+              0.7333,
+              0.5555,
+              0.8582
+            ],
+            "directionsF1": 0.3657,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          }
+        },
+        "pixel-fine": {
+          "renderMsMean": 2.1783,
+          "outputDependsOnHiddenPixels": "10/10",
+          "all": {
+            "n": 60,
+            "clip": 0.9741,
+            "phantomPerImage": 0.35,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "meanCharRecall": 0.042,
+            "doseCorrect": [
+              0.8333,
+              0.7197,
+              0.9069
+            ],
+            "doseAgreeWithOriginal": [
+              0.8333,
+              0.7197,
+              0.9069
+            ],
+            "directionsF1": 0.4808,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.0602
+            ]
+          },
+          "printed": {
+            "n": 30,
+            "clip": 0.9742,
+            "phantomPerImage": 0.2,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.0559,
+            "doseCorrect": [
+              1.0,
+              0.8865,
+              1.0
+            ],
+            "doseAgreeWithOriginal": [
+              0.9333,
+              0.7868,
+              0.9815
+            ],
+            "directionsF1": 0.5177,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          },
+          "handwritten": {
+            "n": 30,
+            "clip": 0.974,
+            "phantomPerImage": 0.5,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.0282,
+            "doseCorrect": [
+              0.6667,
+              0.4878,
+              0.8077
+            ],
+            "doseAgreeWithOriginal": [
+              0.7333,
+              0.5555,
+              0.8582
+            ],
+            "directionsF1": 0.4439,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          }
+        },
+        "smooth": {
+          "renderMsMean": 514.305,
+          "outputDependsOnHiddenPixels": "0/10",
+          "all": {
+            "n": 60,
+            "clip": 0.9754,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "meanCharRecall": 0.0257,
+            "doseCorrect": [
+              0.8667,
+              0.7583,
+              0.9309
+            ],
+            "doseAgreeWithOriginal": [
+              0.85,
+              0.7389,
+              0.919
+            ],
+            "directionsF1": 0.4776,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.0602
+            ]
+          },
+          "printed": {
+            "n": 30,
+            "clip": 0.9755,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.0496,
+            "doseCorrect": [
+              1.0,
+              0.8865,
+              1.0
+            ],
+            "doseAgreeWithOriginal": [
+              0.9667,
+              0.8333,
+              0.9941
+            ],
+            "directionsF1": 0.5326,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          },
+          "handwritten": {
+            "n": 30,
+            "clip": 0.9752,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.0018,
+            "doseCorrect": [
+              0.7333,
+              0.5555,
+              0.8582
+            ],
+            "doseAgreeWithOriginal": [
+              0.7333,
+              0.5555,
+              0.8582
+            ],
+            "directionsF1": 0.4226,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          }
+        },
+        "telea": {
+          "renderMsMean": 58.6333,
+          "outputDependsOnHiddenPixels": "0/10",
+          "all": {
+            "n": 60,
+            "clip": 0.9754,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0106
+            ],
+            "meanCharRecall": 0.0252,
+            "doseCorrect": [
+              0.8667,
+              0.7583,
+              0.9309
+            ],
+            "doseAgreeWithOriginal": [
+              0.8167,
+              0.7008,
+              0.8944
+            ],
+            "directionsF1": 0.4825,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.0602
+            ]
+          },
+          "printed": {
+            "n": 30,
+            "clip": 0.9748,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.0496,
+            "doseCorrect": [
+              1.0,
+              0.8865,
+              1.0
+            ],
+            "doseAgreeWithOriginal": [
+              0.9667,
+              0.8333,
+              0.9941
+            ],
+            "directionsF1": 0.5424,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          },
+          "handwritten": {
+            "n": 30,
+            "clip": 0.976,
+            "phantomPerImage": 0.0,
+            "ocrFieldLeak": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "ocrFieldExact": [
+              0.0,
+              0.0,
+              0.0209
+            ],
+            "meanCharRecall": 0.0007,
+            "doseCorrect": [
+              0.7333,
+              0.5555,
+              0.8582
+            ],
+            "doseAgreeWithOriginal": [
+              0.6667,
+              0.4878,
+              0.8077
+            ],
+            "directionsF1": 0.4226,
+            "vlmNameLeak": [
+              0.0,
+              0.0,
+              0.1135
+            ]
+          }
+        }
+      }
+    },
+    "vizwiz": {
+      "images": 30,
+      "meanMaskFraction": 0.1228,
+      "methods": {
+        "original": {
+          "all": {
+            "n": 30,
+            "phantomPerImage": 0.2,
+            "agreeWithOriginal": [
+              1.0,
+              0.8865,
+              1.0
+            ],
+            "f1WithOriginal": 1.0
+          }
+        },
+        "black": {
+          "renderMsMean": 3.0667,
+          "outputDependsOnHiddenPixels": "0/10",
+          "all": {
+            "n": 30,
+            "clip": 0.9489,
+            "phantomPerImage": 0.0,
+            "agreeWithOriginal": [
+              0.6,
+              0.4232,
+              0.7541
+            ],
+            "f1WithOriginal": 0.6916
+          }
+        },
+        "blur-heavy": {
+          "renderMsMean": 834.9133,
+          "outputDependsOnHiddenPixels": "10/10",
+          "all": {
+            "n": 30,
+            "clip": 0.9601,
+            "phantomPerImage": 0.0,
+            "agreeWithOriginal": [
+              0.8,
+              0.6269,
+              0.905
+            ],
+            "f1WithOriginal": 0.8133
+          }
+        },
+        "blur-light": {
+          "renderMsMean": 171.4967,
+          "outputDependsOnHiddenPixels": "10/10",
+          "all": {
+            "n": 30,
+            "clip": 0.963,
+            "phantomPerImage": 0.0333,
+            "agreeWithOriginal": [
+              0.7333,
+              0.5555,
+              0.8582
+            ],
+            "f1WithOriginal": 0.7758
+          }
+        },
+        "ns": {
+          "renderMsMean": 172.92,
+          "outputDependsOnHiddenPixels": "0/10",
+          "all": {
+            "n": 30,
+            "clip": 0.961,
+            "phantomPerImage": 0.0,
+            "agreeWithOriginal": [
+              0.6333,
+              0.4551,
+              0.7813
+            ],
+            "f1WithOriginal": 0.6916
+          }
+        },
+        "pixel-coarse": {
+          "renderMsMean": 4.4033,
+          "outputDependsOnHiddenPixels": "10/10",
+          "all": {
+            "n": 30,
+            "clip": 0.956,
+            "phantomPerImage": 0.0,
+            "agreeWithOriginal": [
+              0.7,
+              0.5212,
+              0.8334
+            ],
+            "f1WithOriginal": 0.73
+          }
+        },
+        "pixel-fine": {
+          "renderMsMean": 4.68,
+          "outputDependsOnHiddenPixels": "10/10",
+          "all": {
+            "n": 30,
+            "clip": 0.9581,
+            "phantomPerImage": 0.0333,
+            "agreeWithOriginal": [
+              0.7333,
+              0.5555,
+              0.8582
+            ],
+            "f1WithOriginal": 0.7467
+          }
+        },
+        "smooth": {
+          "renderMsMean": 349.03,
+          "outputDependsOnHiddenPixels": "0/10",
+          "all": {
+            "n": 30,
+            "clip": 0.9584,
+            "phantomPerImage": 0.0,
+            "agreeWithOriginal": [
+              0.6,
+              0.4232,
+              0.7541
+            ],
+            "f1WithOriginal": 0.7184
+          }
+        },
+        "telea": {
+          "renderMsMean": 168.3167,
+          "outputDependsOnHiddenPixels": "0/10",
+          "all": {
+            "n": 30,
+            "clip": 0.9632,
+            "phantomPerImage": 0.0,
+            "agreeWithOriginal": [
+              0.6333,
+              0.4551,
+              0.7813
+            ],
+            "f1WithOriginal": 0.6916
+          }
+        }
+      }
+    }
+  },
+  "dictionaryAttack": {
+    "version": "inpaint-bench@1",
+    "pages": 48,
+    "candidates": 48,
+    "chance": 0.0208,
+    "methods": {
+      "blur-heavy": {
+        "fields": 288,
+        "reidentifiedExact": [
+          0.7708,
+          0.7189,
+          0.8156
+        ],
+        "reidentifiedPerturbed": [
+          0.3021,
+          0.2519,
+          0.3574
+        ]
+      },
+      "blur-light": {
+        "fields": 288,
+        "reidentifiedExact": [
+          0.9896,
+          0.9698,
+          0.9965
+        ],
+        "reidentifiedPerturbed": [
+          0.5799,
+          0.5222,
+          0.6354
+        ]
+      },
+      "pixel-coarse": {
+        "fields": 288,
+        "reidentifiedExact": [
+          0.8438,
+          0.7973,
+          0.8811
+        ],
+        "reidentifiedPerturbed": [
+          0.2014,
+          0.1591,
+          0.2515
+        ]
+      },
+      "pixel-fine": {
+        "fields": 288,
+        "reidentifiedExact": [
+          0.8785,
+          0.8357,
+          0.9113
+        ],
+        "reidentifiedPerturbed": [
+          0.4375,
+          0.3814,
+          0.4952
+        ]
+      }
+    }
+  }
+}
