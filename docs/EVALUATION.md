@@ -83,7 +83,7 @@ Receipt totals against the reference, same 63 masked receipts: original 48 (76.2
 Findings:
 
 - **Masks change answers often.** Between a third and a half of answers on masked images differ from the unredacted answer. Exact-match agreement overstates real damage, because a reworded answer counts as a change. The receipt check against reference totals shows a smaller loss of about 5 points for black masks.
-- **Smooth fill does not reliably preserve answers better.** It makes images more similar to the original by CLIP on every set. Agreement was higher than black on the non-private set but lower on the private and receipt sets, and every difference is within the confidence intervals. D22 stays experimental, and solid black stays the default.
+- **Smooth fill does not reliably preserve answers better.** It makes images more similar to the original by CLIP on every set. Agreement was higher than black on the non-private set but lower on the private and receipt sets, and every difference is within the confidence intervals. D22 stays experimental, and solid black stays the default. The dedicated fill benchmark (`INPAINTING.md`, D28) later compared black, smooth fill, classical inpainting, blur and pixelation with leakage attacks.
 - **Over-redaction costs answers.** The lowest agreement is on non-private images, where masks are by definition unnecessary.
 
 ## Limitations
