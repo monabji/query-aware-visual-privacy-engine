@@ -107,13 +107,19 @@ def vizwiz_items(data, count):
 
 def render(args):
     table = methods(args.data)
+    if args.methods:
+        table = {k: v for k, v in table.items() if k in args.methods.split(",")}
+        missing = set(args.methods.split(",")) - set(table)
+        if missing:
+            raise SystemExit(f"unknown or unavailable methods: {sorted(missing)}")
     sets = [("presc", presc_items(args.data, args.prescriptions))]
     if args.vizwiz:
         sets.append(("vizwiz", vizwiz_items(args.data, args.vizwiz)))
     rng = np.random.default_rng(20261216)
     for name, items in sets:
         base = rel(args.data, "eval-out", "inpaint", name)
-        timing = open(rel(base + "-render.jsonl"), "w", encoding="utf8")
+        suffix = f"-{args.tag}" if args.tag else ""
+        timing = open(rel(base + f"-render{suffix}.jsonl"), "w", encoding="utf8")
         for n, (item_id, img, quads) in enumerate(items, 1):
             h, w = img.shape[:2]
             mask = im.mask_from_quads(quads, h, w)
@@ -232,8 +238,11 @@ def score(args):
     name = args.set
     base = rel(args.data, "eval-out", "inpaint", name)
     kinds = sorted(k for k in os.listdir(base) if k != "original" and os.path.isdir(rel(base, k)))
-    scores_path = rel(args.data, "eval-out", "inpaint", f"scores-{name}.jsonl")
-    raw_path = rel(args.data, "eval-out", "inpaint", f"raw-{name}.jsonl")
+    if args.variants:
+        kinds = [k for k in kinds if k in args.variants.split(",")]
+    suffix = f"-{args.tag}" if args.tag else ""
+    scores_path = rel(args.data, "eval-out", "inpaint", f"scores-{name}{suffix}.jsonl")
+    raw_path = rel(args.data, "eval-out", "inpaint", f"raw-{name}{suffix}.jsonl")
     done = set()
     if os.path.exists(scores_path):
         done = {json.loads(line)["id"] for line in open(scores_path, encoding="utf8")}
@@ -338,19 +347,26 @@ def aggregate(args):
         if not os.path.exists(path):
             continue
         rows = [json.loads(line) for line in open(path, encoding="utf8")]
+        # Later runs (scores-<set>-<tag>.jsonl) add variants to the same images.
+        by_id = {r["id"]: r for r in rows}
+        for extra in sorted(f for f in os.listdir(root) if f.startswith(f"scores-{name}-") and f.endswith(".jsonl")):
+            for line in open(rel(root, extra), encoding="utf8"):
+                r = json.loads(line)
+                if r["id"] in by_id:
+                    by_id[r["id"]]["variants"].update({k: v for k, v in r["variants"].items() if k != "original"})
         timing = {}
         dep = {}
-        rpath = rel(root, f"{name}-render.jsonl")
         mask_fraction = []
-        if os.path.exists(rpath):
-            for line in open(rpath, encoding="utf8"):
+        for rfile in sorted(f for f in os.listdir(root) if f.startswith(f"{name}-render") and f.endswith(".jsonl")):
+            for line in open(rel(root, rfile), encoding="utf8"):
                 r = json.loads(line)
-                mask_fraction.append(r["maskFraction"])
+                if rfile == f"{name}-render.jsonl":
+                    mask_fraction.append(r["maskFraction"])
                 for m, v in r["methods"].items():
                     timing.setdefault(m, []).append(v["ms"])
                     if "dependsOnHidden" in v:
                         dep.setdefault(m, []).append(v["dependsOnHidden"])
-        kinds = list(rows[0]["variants"])
+        kinds = list(dict.fromkeys(k for r in rows for k in r["variants"]))
         out = {"images": len(rows), "meanMaskFraction": mean(mask_fraction), "methods": {}}
         subsets = {"all": rows}
         if name == "presc":
@@ -465,10 +481,14 @@ if __name__ == "__main__":
     p.add_argument("data")
     p.add_argument("prescriptions")
     p.add_argument("--vizwiz", type=int, default=0)
+    p.add_argument("--methods", default="", help="comma-separated subset, e.g. lama")
+    p.add_argument("--tag", default="", help="suffix for the timing file of a partial run")
     p = sub.add_parser("score")
     p.add_argument("data")
     p.add_argument("--set", default="presc", choices=["presc", "vizwiz"])
     p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--variants", default="", help="comma-separated subset to score")
+    p.add_argument("--tag", default="", help="suffix for the output files of a partial run")
     p = sub.add_parser("attack")
     p.add_argument("data")
     p = sub.add_parser("aggregate")
